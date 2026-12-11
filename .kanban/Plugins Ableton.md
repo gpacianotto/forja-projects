@@ -171,15 +171,6 @@ kanban-plugin: board
 	- [ ] Teste no Ableton: kick → Volume (ducking), kick → Cutoff, kick → Align (RF21), sem sinal no sidechain, set antigo abrindo igual
 	
 	#Matiza
-- [ ] # Feat: macros (4 a 8 knobs de controle)
-	
-	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
-	
-	- Macros são parâmetros automatizáveis (`macro1`…) e fontes novas da matriz (ocupam vagas Reserved ou ampliam a lista de fontes).
-	- Nome editável de cada macro, salvo no preset.
-	- Depende de "Feat: matriz maior e qualquer knob como destino" para ficar útil de verdade. [a definir] ordem entre os dois cards.
-	
-	#Matiza
 - [ ] # DSP: efeitos embutidos (drive, chorus, delay, reverb, EQ)
 	
 	Prioridade alta. Serum, Vital e Pigments têm uma rack de efeitos; sem efeitos o patch cru soa pequeno na comparação lado a lado.
@@ -272,6 +263,7 @@ kanban-plugin: board
 	- [a definir] Mais slots (16? 32?) ou slots dinâmicos.
 	- Arrastar uma fonte até qualquer knob (RF10/RF14) passa a funcionar em todos os knobs.
 	- Custo: cada destino novo precisa ser lido por voz a cada 32 amostras; medir CPU.
+	- **Macros (RF26):** foram feitos só com os destinos atuais (decidido em 11/12/2026). Ao ampliar os destinos, revisar os macros: alcance dos novos destinos, nomes dos macros na lista de slots e no menu dos anéis, e se faltam slots para macros + LFOs.
 	
 	#Matiza
 - [ ] # Interface: desfazer/refazer
@@ -312,6 +304,29 @@ kanban-plugin: board
 
 
 ## Em Revisão
+
+- [ ] # Feat: macros (4 a 8 knobs de controle)
+	
+	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
+	
+	- Macros são parâmetros automatizáveis (`macro1`…) e fontes novas da matriz (ocupam vagas Reserved ou ampliam a lista de fontes).
+	- Nome editável de cada macro, salvo no preset.
+	- Depende de "Feat: matriz maior e qualquer knob como destino" para ficar útil de verdade. [a definir] ordem entre os dois cards.
+	
+	**Decidido (11/12/2026)** — ver RF26 e a etapa 30 no Spec
+	- **4 macros**, fontes unipolares no fim da lista de fontes da matriz.
+	- **Faixa sempre visível embaixo** da janela; tamanho mínimo e inicial sobe para 840 × 650.
+	- Só os destinos atuais; a revisão ficou anotada no card da matriz maior.
+	
+	**Etapas**
+	- [x] RF26 no Spec (e etapa 30 no plano)
+	- [x] Fontes Macro 1–4 no fim da lista da matriz (`usableSources`, cores na paleta) + 2 testes; 191 testes passando
+	- [x] Parâmetros `macro1..4`, suavização de 20 ms na voz, nomes (`macroNName`) no estado e nos presets
+	- [x] Faixa Macros (`MacroStrip.h`: knob sem caixa de valor, nome com duplo clique, alça na cor do macro); janela 840 × 650 (conferido no Standalone)
+	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
+	- [ ] Teste no Ableton
+	
+	#Matiza
 
 
 ## Concluído

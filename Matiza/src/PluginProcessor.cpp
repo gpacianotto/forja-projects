@@ -28,6 +28,8 @@ PluginProcessor::PluginProcessor()
     voiceModeParam = apvts.getRawParameterValue (ParamIDs::voiceMode);
     legatoParam    = apvts.getRawParameterValue (ParamIDs::legato);
     glideParam     = apvts.getRawParameterValue (ParamIDs::glide);
+    for (size_t m = 0; m < macroParams.size(); ++m)
+        macroParams[m] = apvts.getRawParameterValue (ParamIDs::macro[m]);
 
     for (size_t i = 0; i < oscParams.size(); ++i)
     {
@@ -234,6 +236,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParam
         layout.add (std::make_unique<juce::AudioParameterBool> (
             juce::ParameterID { ParamIDs::filterOsc[i], 1 }, "Filter Osc " + juce::String (i + 1), true));
 
+    // --- Macros (RF26) --- fontes da matriz; automatizáveis, para racks e Push no Live.
+    for (size_t m = 0; m < ParamIDs::numMacros; ++m)
+        layout.add (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { ParamIDs::macro[m], 1 }, "Macro " + juce::String (m + 1),
+            juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f,
+            juce::AudioParameterFloatAttributes().withLabel ("%")));
+
     // --- Saída ---
     layout.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { ParamIDs::gain, 1 }, "Volume",
@@ -387,6 +396,8 @@ void PluginProcessor::updateVoices()
     }
 
     params.glideSeconds = glideParam->load() / 1000.0f; // ms -> s
+    for (size_t m = 0; m < macroParams.size(); ++m)
+        params.macros[m] = macroParams[m]->load() / 100.0f; // % -> 0..1 (RF26)
     params.harmonicAlign = harmonicAlignParam->load() / 100.0f; // % -> 0..1
 
     params.modEnv.attack  = modEnvAttackParam->load() / 1000.0f;
@@ -672,6 +683,22 @@ void PluginProcessor::setOscPoints (std::size_t osc, const ShapePoints& points)
     customShapes->setOscPoints (osc, points);
     presetManager->markModified(); // RF25
     apvts.state.setProperty (oscPointsId (osc), juce::String (points.toString()), nullptr);
+}
+
+juce::String PluginProcessor::getMacroName (std::size_t m) const
+{
+    const auto name = apvts.state.getProperty (macroNameId (m)).toString();
+    return name.isNotEmpty() ? name : defaultMacroName (m);
+}
+
+void PluginProcessor::setMacroName (std::size_t m, const juce::String& name)
+{
+    const auto clean = name.trim().substring (0, 24);
+    if (clean.isEmpty() || clean == defaultMacroName (m))
+        apvts.state.removeProperty (macroNameId (m), nullptr);
+    else
+        apvts.state.setProperty (macroNameId (m), clean, nullptr);
+    presetManager->markModified();
 }
 
 void PluginProcessor::loadShapesFromState()

@@ -25,9 +25,10 @@ namespace
 
     // Tamanho inicial e limites da janela redimensionável. O mínimo é o próprio tamanho
     // inicial: menor que isso, os knobs e os gráficos ficam apertados.
-    constexpr int defaultWidth  = 840, defaultHeight = 560;
+    // RF26: +90 px para a faixa dos macros (antes 840 × 560), as abas mantêm a altura.
+    constexpr int defaultWidth  = 840, defaultHeight = 650;
     constexpr int minWidth      = defaultWidth, minHeight = defaultHeight;
-    constexpr int maxWidth      = 1680, maxHeight    = 1120;
+    constexpr int maxWidth      = 1680, maxHeight    = 1300;
 
     // Uma linha de grupos; cada grupo ganha largura proporcional ao seu número de controles,
     // para que todos os knobs da linha tenham o mesmo tamanho.
@@ -170,6 +171,7 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     : AudioProcessorEditor (processor),
       pluginProcessor (processor),
       modulationModel (processor.apvts, &processor.modulationDisplay),
+      macroStrip (processor),
       presetBar (processor.getPresetManager()),
       presetDialog (processor.getPresetManager())
 {
@@ -349,6 +351,7 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     tabs.addTab ("LFOs",         tabColour, &lfoPage,         false);
     tabs.addTab ("Tuning",       tabColour, &tuningPage,      false);
     addAndMakeVisible (tabs);
+    addAndMakeVisible (macroStrip); // RF26
 
     // Trava: o callback recebe o valor do parâmetro (0 ou 1) quando ele muda, inclusive ao
     // carregar um set. sendInitialUpdate aplica o valor atual já na abertura da janela.
@@ -639,6 +642,10 @@ void PluginEditor::resized()
 {
     auto area = getLocalBounds();
     auto header = area.removeFromTop (headerHeight + margin / 2);
+    // Faixa dos macros (RF26) embaixo, com as mesmas margens laterais das páginas.
+    auto macroArea = area.removeFromBottom (MacroStrip::preferredHeight + margin / 2);
+    macroStrip.setBounds (macroArea.reduced (margin, 0).withTrimmedBottom (margin / 2));
+
     tabs.setBounds (area);
     aboutOverlay.setBounds (getLocalBounds());
     presetDialog.setBounds (getLocalBounds());

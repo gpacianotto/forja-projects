@@ -62,6 +62,12 @@ public:
     static juce::Identifier oscPointsId (std::size_t osc) { return "osc" + juce::String (osc + 1) + "Points"; }
     static inline const juce::Identifier tuningTableId { "tuningTable" };
 
+    // --- Nomes dos macros (RF26). Só na thread da interface. Vão no set e nos presets. ---
+    static juce::Identifier macroNameId (std::size_t m) { return "macro" + juce::String (m + 1) + "Name"; }
+    static juce::String defaultMacroName (std::size_t m) { return "Macro " + juce::String (m + 1); }
+    juce::String getMacroName (std::size_t m) const;
+    void setMacroName (std::size_t m, const juce::String& name); // vazio = volta ao padrão
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts;
 
@@ -157,6 +163,7 @@ private:
     std::atomic<float>* voiceModeParam = nullptr;
     std::atomic<float>* legatoParam    = nullptr;
     std::atomic<float>* glideParam     = nullptr;
+    std::array<std::atomic<float>*, ParamIDs::numMacros> macroParams {}; // RF26
 
     // Um conjunto de ponteiros por oscilador (RF6).
     struct OscillatorParamPointers

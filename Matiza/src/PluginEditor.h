@@ -6,6 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "AboutOverlay.h"
+#include "MacroStrip.h"
 #include "PresetBar.h"
 #include "PresetDialog.h"
 #include "Controls.h"
@@ -193,6 +194,9 @@ private:
 
     // Logo MTZ no cabeçalho; clicar abre a tela Sobre.
     juce::DrawableButton logoButton { "About Matiza", juce::DrawableButton::ImageFitted };
+
+    // Macros (RF26): faixa sempre visível embaixo das abas.
+    MacroStrip macroStrip;
 
     // Presets (RF25): barra à direita das abas e painel de Save As / Delete por cima de tudo.
     PresetBar presetBar;

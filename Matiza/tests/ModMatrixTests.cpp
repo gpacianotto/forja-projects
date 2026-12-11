@@ -105,10 +105,41 @@ TEST_CASE ("Matriz: listas fechadas nao mudam de ordem")
     // Protege os sets salvos: se alguém reordenar os enums, este teste quebra.
     CHECK (index (Source::modEnv) == 5);
     CHECK (index (Source::lfo3) == 8);
-    CHECK (numSources == 11);
+    CHECK (index (Source::reserved2) == 10);
+    CHECK (index (Source::macro1) == 11); // RF26: macros no fim, depois das reservadas
+    CHECK (index (Source::macro4) == 14);
+    CHECK (numSources == 15);
     CHECK (index (Dest::pitch) == 3);
     CHECK (index (Dest::osc3Fine) == 12);
     CHECK (numDests == 17);
-    CHECK (numUsableSources == 9);
     CHECK (numUsableDests == 13);
+}
+
+TEST_CASE ("Matriz: macros sao fontes utilizaveis, unipolares, e as reservadas ficam escondidas")
+{
+    for (std::size_t m = 0; m < numMacros; ++m)
+    {
+        CHECK (macroSource (m) == static_cast<Source> (index (Source::macro1) + m));
+        CHECK (isUsable (macroSource (m)));
+        CHECK_FALSE (isBipolar (macroSource (m)));
+    }
+    CHECK_FALSE (isUsable (Source::none));
+    CHECK_FALSE (isUsable (Source::reserved1));
+    CHECK_FALSE (isUsable (Source::reserved2));
+    CHECK (usableIndex (Source::velocity) == 0);
+    CHECK (usableIndex (Source::lfo3) == 7);
+    CHECK (usableIndex (Source::macro1) == 8);
+    CHECK (usableIndex (Source::reserved1) == -1);
+    CHECK (usableSources.size() == 12);
+}
+
+TEST_CASE ("Matriz: macro empurra o destino como uma fonte de 0 a 1")
+{
+    Slots slots {};
+    slots[0] = { Source::macro2, Dest::cutoff, 0.5f };
+    SourceValues sources {};
+    sources[index (Source::macro2)] = 0.8f;
+    DestOffsets offsets {};
+    computeOffsets (slots, sources, offsets);
+    CHECK (offsets[index (Dest::cutoff)] == 0.8f * 0.5f);
 }

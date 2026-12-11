@@ -14,8 +14,10 @@ namespace ModMatrix
 {
     inline constexpr std::size_t numSlots = 8;
 
-    // ATENÇÃO: a ordem é o valor salvo nos sets do Ableton. Nunca reordenar nem remover;
-    // fontes novas só ocupam as vagas reservadas (reserved1, reserved2).
+    // ATENÇÃO: a ordem é o valor salvo nos sets do Ableton. Nunca reordenar nem remover.
+    // Fontes novas ocupam as vagas reservadas ou entram no FIM da lista: como a fonte de um
+    // slot não é automatizável, o set guarda só o índice, e acrescentar no fim não muda
+    // nenhum índice antigo (os macros do RF26 entraram assim).
     enum class Source
     {
         none = 0,
@@ -29,8 +31,14 @@ namespace ModMatrix
         lfo3,
         reserved1,
         reserved2,
+        macro1, // RF26
+        macro2,
+        macro3,
+        macro4,
         count // número de opções (não é uma fonte)
     };
+
+    inline constexpr std::size_t numMacros = 4;
 
     // Mesma regra: ordem fixa para sempre; destinos novos só nas vagas reservadas.
     enum class Dest
@@ -52,7 +60,8 @@ namespace ModMatrix
     // Nomes mostrados no host e na interface (mesma ordem dos enums).
     inline constexpr std::array<const char*, numSources> sourceNames {
         "None", "Velocity", "Mod Wheel", "Aftertouch", "Key Track", "Mod Env",
-        "LFO 1", "LFO 2", "LFO 3", "Reserved 1", "Reserved 2"
+        "LFO 1", "LFO 2", "LFO 3", "Reserved 1", "Reserved 2",
+        "Macro 1", "Macro 2", "Macro 3", "Macro 4"
     };
 
     inline constexpr std::array<const char*, numDests> destNames {
@@ -63,8 +72,34 @@ namespace ModMatrix
         "Reserved 1", "Reserved 2", "Reserved 3", "Reserved 4"
     };
 
-    // Quantas opções a interface mostra (as reservadas ficam escondidas; estão no fim).
-    inline constexpr std::size_t numUsableSources = static_cast<std::size_t> (Source::reserved1);
+    // Fontes que a interface mostra, na ordem dos menus e das cores (as reservadas ficam
+    // escondidas). None não entra.
+    inline constexpr std::array<Source, 12> usableSources {
+        Source::velocity, Source::modWheel, Source::aftertouch, Source::keyTrack, Source::modEnv,
+        Source::lfo1, Source::lfo2, Source::lfo3,
+        Source::macro1, Source::macro2, Source::macro3, Source::macro4 };
+
+    constexpr bool isUsable (Source source)
+    {
+        for (const auto usable : usableSources)
+            if (usable == source)
+                return true;
+        return false;
+    }
+
+    // Posição da fonte em usableSources (índice da cor), ou -1.
+    constexpr int usableIndex (Source source)
+    {
+        for (std::size_t i = 0; i < usableSources.size(); ++i)
+            if (usableSources[i] == source)
+                return static_cast<int> (i);
+        return -1;
+    }
+
+    // Fonte do macro m (0..3).
+    constexpr Source macroSource (std::size_t m) { return static_cast<Source> (static_cast<int> (Source::macro1) + static_cast<int> (m)); }
+
+    // Quantos destinos a interface mostra (os reservados ficam escondidos; estão no fim).
     inline constexpr std::size_t numUsableDests   = static_cast<std::size_t> (Dest::reserved1);
 
     // No destino Pitch (e no Pitch de cada oscilador), quantidade 100 % = 24 passos da EDO.

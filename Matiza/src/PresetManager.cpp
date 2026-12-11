@@ -196,6 +196,16 @@ void PresetManager::applyPreset (const juce::ValueTree& presetState, const Prese
         merged.setProperty (PluginProcessor::oscPointsId (i),
                             presetState.getProperty (PluginProcessor::oscPointsId (i), defaultOsc), nullptr);
 
+    // Nomes dos macros (RF26): os do preset ou o padrão ("Macro N").
+    for (std::size_t m = 0; m < ParamIDs::numMacros; ++m)
+    {
+        const auto id = PluginProcessor::macroNameId (m);
+        if (presetState.hasProperty (id))
+            merged.setProperty (id, presetState.getProperty (id), nullptr);
+        else
+            merged.removeProperty (id, nullptr);
+    }
+
     // Afinação desenhada (RF17): é do grupo afinação, protegido pelo cadeado.
     if (! keepTuning)
     {

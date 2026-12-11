@@ -88,11 +88,11 @@ juce::Array<int> ModulationModel::slotsFor (Dest dest) const
 
 juce::Colour ModulationModel::sourceColour (Source source)
 {
-    const auto index = ModMatrix::index (source);
-    if (index == 0 || index > Palette::modSources.size())
+    const int index = ModMatrix::usableIndex (source);
+    if (index < 0 || index >= static_cast<int> (Palette::modSources.size()))
         return accentColour(); // None e vagas reservadas
 
-    return Palette::modSources[index - 1];
+    return Palette::modSources[static_cast<std::size_t> (index)];
 }
 
 float ModulationModel::getAmountPercent (std::size_t i) const
@@ -130,10 +130,8 @@ Source ModulationModel::parseDragDescription (const juce::var& description)
         return Source::none;
 
     const int value = text.fromFirstOccurrenceOf (":", false, false).getIntValue();
-    if (value <= 0 || value >= static_cast<int> (ModMatrix::numUsableSources))
-        return Source::none;
-
-    return static_cast<Source> (value);
+    const auto source = static_cast<Source> (value);
+    return ModMatrix::isUsable (source) ? source : Source::none;
 }
 
 // ----------------------------------------------------------------------------- ModRingOverlay
@@ -450,10 +448,11 @@ struct ModSlotList::Row final : public juce::Component
         number.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (number);
 
-        // Só as opções utilizáveis; as reservadas (no fim da lista) ficam escondidas.
-        // O attachment usa a posição do item, que bate com o índice do parâmetro.
-        for (std::size_t i = 0; i < ModMatrix::numUsableSources; ++i)
-            source.addItem (ModMatrix::sourceNames[i], static_cast<int> (i) + 1);
+        // Só as opções utilizáveis; as reservadas ficam escondidas. O ID de cada item é o
+        // índice do parâmetro + 1 (ChoiceIdAttachment), então dá para pular as reservadas.
+        source.addItem (ModMatrix::sourceNames[0], 1); // None
+        for (const auto usable : ModMatrix::usableSources)
+            source.addItem (ModMatrix::sourceNames[ModMatrix::index (usable)], static_cast<int> (ModMatrix::index (usable)) + 1);
         for (std::size_t i = 0; i < ModMatrix::numUsableDests; ++i)
             dest.addItem (ModMatrix::destNames[i], static_cast<int> (i) + 1);
 

@@ -18,6 +18,8 @@
 #include "TuningEngine.h"
 #include "Unison.h"
 
+static_assert (ParamIDs::numMacros == ModMatrix::numMacros, "um parâmetro por fonte Macro (RF26)");
+
 // Configuração de um oscilador (RF6).
 struct OscillatorParameters
 {
@@ -67,6 +69,7 @@ struct VoiceParameters
     MultiFilter::Slope filterSlope = MultiFilter::Slope::db12;   // RF24
     float glideSeconds = 0.0f;
     float harmonicAlign = 0.0f; // RF21, 0..1 (0 = harmônicos naturais)
+    std::array<float, ParamIDs::numMacros> macros {}; // RF26, 0..1
     ModMatrix::Slots modSlots {};
     std::array<LfoParameters, ParamIDs::numLfos> lfos {};
 
@@ -278,6 +281,7 @@ private:
     // Matriz de modulação: fontes suavizadas (MIDI chega em degraus de 1/127) e
     // deslocamento atual de cada destino.
     juce::SmoothedValue<float> modWheelSmoothed, aftertouchSmoothed;
+    std::array<juce::SmoothedValue<float>, ParamIDs::numMacros> macroSmoothed; // RF26
     float polyAftertouch = 0.0f;
     float modEnvValue    = 0.0f;
     ModMatrix::DestOffsets modOffsets {};

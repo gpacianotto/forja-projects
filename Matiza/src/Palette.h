@@ -27,10 +27,11 @@ namespace Palette
     inline const juce::Colour secondary  { 0xffb8733a }; // bronze: ponteiro dos sliders
     inline const juce::Colour modulation { 0xff4f7fc4 }; // azul de têmpera: tudo que é modulação
 
-    // Cor de cada fonte de modulação (RF14), na ordem de ModMatrix::Source a partir de Velocity:
-    // Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3.
-    // Os tons por que o aço passa na têmpera, mais o vermelho da brasa e o verde da pátina.
-    inline const std::array<juce::Colour, 8> modSources {
+    // Cor de cada fonte de modulação (RF14), na ordem de ModMatrix::usableSources:
+    // Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Macro 1–4.
+    // Os tons por que o aço passa na têmpera, mais o vermelho da brasa e o verde da pátina;
+    // os macros (RF26) com tons da oficina: rosa de têmpera, líquen, aço polido, laranja da forja.
+    inline const std::array<juce::Colour, 12> modSources {
         juce::Colour (0xffe8d27a), // palha clara
         juce::Colour (0xffc9783e), // bronze
         juce::Colour (0xffd0573f), // brasa
@@ -38,7 +39,11 @@ namespace Palette
         juce::Colour (0xffa77bd1), // violeta
         juce::Colour (0xff4f7fc4), // azul
         juce::Colour (0xff6fb0d8), // azul claro
-        juce::Colour (0xff5fa89a)  // pátina
+        juce::Colour (0xff5fa89a), // pátina
+        juce::Colour (0xffd98fa8), // rosa de têmpera (Macro 1)
+        juce::Colour (0xff9fbf5f), // líquen (Macro 2)
+        juce::Colour (0xffc0c4cc), // aço polido (Macro 3)
+        juce::Colour (0xffe0965a)  // laranja da forja (Macro 4)
     };
 
     // Esquema de cores do LookAndFeel_V4 do JUCE (substitui o tema Midnight). A ordem dos

@@ -72,6 +72,25 @@ Knob::Knob (juce::AudioProcessorValueTreeState& apvts, const juce::String& param
 
 Knob::~Knob() = default;
 
+void Knob::makeLabelEditable (std::function<void (const juce::String&)> onRename)
+{
+    label.setEditable (false, true, false); // duplo clique edita; perder o foco confirma
+    label.setTooltip ("Double-click to rename");
+    label.onTextChange = [this, onRename] { if (onRename) onRename (label.getText()); };
+}
+
+void Knob::hideValueBox()
+{
+    slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    slider.setPopupDisplayEnabled (true, true, nullptr);
+}
+
+void Knob::setLabelText (const juce::String& text)
+{
+    if (label.getText() != text && ! label.isBeingEdited())
+        label.setText (text, juce::dontSendNotification);
+}
+
 void Knob::enableModulation (ModulationModel& model, ModMatrix::Dest dest, float ringScale)
 {
     modulationModel = &model;

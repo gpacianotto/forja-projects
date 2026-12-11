@@ -71,6 +71,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 | Filtro (RF24) | Tipo (`filterType`) | Low-pass, High-pass, Band-pass, Notch (lista fechada) | Low-pass |
 | Filtro (RF24) | Inclinação (`filterSlope`) | 12 dB, 24 dB (lista fechada) | 12 dB |
 | Filtro (RF24) | Osciladores no filtro (`filterOsc1`, `filterOsc2`, `filterOsc3`) | sim/não | sim |
+| Macros (RF26) | Macro N (`macro1` … `macro4`) | 0 a 100 % | 0 % |
 
 **Parâmetros da matriz de modulação (v0.4)**
 
@@ -83,7 +84,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 
 **Listas fechadas** (a ordem é o valor salvo: nunca reordenar nem remover; opções novas só ocupam as vagas reservadas)
 
-- Fontes: None, Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Reserved 1, Reserved 2.
+- Fontes: None, Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Reserved 1, Reserved 2, Macro 1, Macro 2, Macro 3, Macro 4 (macros acrescentados no fim pelo RF26: a fonte de um slot não é automatizável, então o set guarda só o índice e nenhum índice antigo muda).
 - Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4.
 
 **Parâmetros dos LFOs (v0.5)** — N = 1, 2, 3
@@ -247,6 +248,12 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Save As e Delete** abrem um painel por cima do editor (como a tela Sobre), nunca janela modal do sistema (em DAW abrem atrás do host ou travam a interface). Save As pede nome e categoria (lista das existentes, editável); nome com caracteres proibidos no Windows é limpo; nome existente pede confirmação para sobrescrever.
   - **Set do Live** guarda o nome e o caminho do preset atual e o `*`, para reabrir mostrando a mesma coisa. Set salvo antes do RF25 abre como **Untitled** (Save vira Save As); instância nova começa no **Init**.
   - **Threads:** leitura e escrita de arquivos só na thread da interface. Carregar um preset troca o estado como o `setStateInformation` (mesmo caminho do set), sem lock no áudio.
+- RF26 (v0.18): **4 macros**, como no Vital e no Serum. Pedido em 11/12/2026.
+  - **Parâmetros** `macro1` … `macro4` (0 a 100 %, padrão 0 %, automatizáveis): no Live aparecem na automação e podem ir para os knobs de um rack ou do Push.
+  - **Fontes da matriz** Macro 1–4, unipolares (0 a 1), no fim da lista de fontes (ver "Listas fechadas"). Valor suavizado em 20 ms na voz (MIDI Learn e automação chegam em degraus). Arrastar a alça do macro até um knob cria o slot, como as outras fontes (RF10/RF14); cada ligação usa um dos 8 slots.
+  - **Nome de cada macro** editável (duplo clique no nome), salvo no estado do plugin e nos presets (RF25); padrão "Macro N". Preset sem nomes volta ao padrão. A lista de slots e o menu dos anéis continuam mostrando "Macro N".
+  - **Destinos:** os mesmos da matriz hoje (decidido em 11/12/2026). Quando a matriz ganhar destinos (card "Feat: matriz maior e qualquer knob como destino"), os macros os alcançam sem mudar nada aqui.
+  - **Interface** (decidido em 11/12/2026): faixa **Macros** sempre visível embaixo da janela, em todas as abas, com os 4 knobs (com MIDI Learn, RF23), o nome e a alça de arrastar na cor do macro. Para as abas não perderem altura, o tamanho mínimo e inicial da janela passa de 840 × 560 para 840 × 650 (máximo 1680 × 1300).
 
 ## Modelo de afinação
 
@@ -412,6 +419,7 @@ São seis etapas curtas, e cada uma termina com algo que você pode tocar ou tes
 | 27. MIDI Learn | `MidiMap` (lógica pura, testes), aprendizado e aplicação do CC no processador, arquivo global, menu MIDI em todos os knobs, contorno piscando e "CC n" (RF23) | No Live com um controlador: aprender o Cutoff num knob físico e girá-lo move o knob e o som; outra instância do Matiza já responde ao mesmo CC; fechar e reabrir o Live mantém o mapeamento; Remove MIDI desfaz; Esc cancela |
 | 28. Tipos de filtro e roteamento | `MultiFilter` (LP, HP, BP, Notch, 12/24 dB) com testes, crossfade na troca, osciladores no filtro com rampa, interface e gráfico (RF24) | Set antigo soa igual (LP 12 dB); HP 24 dB tira o grave de uma serra; trocar o tipo com a nota soando não estala; Osc 2 Sine fora do filtro com o cutoff fechado continua soando inteiro; pluginval nível 5 |
 | 29. Presets | `PresetLogic.h` (lógica pura: nomes de arquivo, lista e navegação, grupos de parâmetros) com testes; salvar/carregar no processador com Keep tuning; barra de presets no cabeçalho, painéis Save As e Delete; preset Init de fábrica (RF25) | Salvar um som, mudar tudo, carregar e voltar igual; com Keep tuning em 19 EDO, carregar o Init mantém 19 EDO; desligando, volta a 12; ◀ ▶ percorrem a lista; o `*` aparece ao girar um knob; reabrir o set mostra o nome; pluginval nível 5 |
+| 30. Macros | Fontes Macro 1–4 no fim da lista, parâmetros `macroN`, suavização na voz, nomes no estado e nos presets, faixa Macros embaixo da janela (RF26); testes | Macro 1 arrastado até o Cutoff abre o filtro ao girar o macro; o anel aparece na cor do macro; renomear e salvar um preset mantém o nome; automação do Live no Macro 1 move o knob e o som; set antigo abre igual |
 
 Uma sugestão de ritmo: as etapas 1 e 2 cabem numa primeira noite, e a etapa 3 é o marco que prova a ideia.
 

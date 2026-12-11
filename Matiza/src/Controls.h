@@ -61,6 +61,14 @@ public:
     // Steps: 24 passos de uma faixa de 48 = 0,5).
     void enableModulation (ModulationModel& model, ModMatrix::Dest dest, float ringScale = 1.0f);
 
+    // Nome editável com duplo clique (macros, RF26). onRename recebe o texto digitado.
+    void makeLabelEditable (std::function<void (const juce::String&)> onRename);
+    void setLabelText (const juce::String& text);
+
+    // Sem a caixa de valor embaixo (o knob fica maior); o valor aparece num balão ao passar o
+    // mouse ou girar. Usado nos macros (RF26), onde a altura é curta.
+    void hideValueBox();
+
     void resized() override;
     void paintOverChildren (juce::Graphics&) override;
 

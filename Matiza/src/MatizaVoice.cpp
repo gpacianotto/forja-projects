@@ -45,6 +45,8 @@ void MatizaVoice::prepare (double sampleRate, int maxBlockSize)
     }
 
     modWheelSmoothed.reset (sampleRate, 0.02);
+    for (auto& macro : macroSmoothed)
+        macro.reset (sampleRate, 0.02);
     aftertouchSmoothed.reset (sampleRate, 0.02);
 
     for (size_t o = 0; o < blendSmoothed.size(); ++o)
@@ -205,6 +207,8 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
 
     // Fontes globais já no valor atual, sem deslizar a partir do valor da nota anterior.
     modWheelSmoothed.setCurrentAndTargetValue (globalMod.modWheel);
+    for (size_t m = 0; m < macroSmoothed.size(); ++m)
+        macroSmoothed[m].setCurrentAndTargetValue (parameters.macros[m]);
     aftertouchSmoothed.setCurrentAndTargetValue (globalMod.channelPressure);
 
     // Fase inicial (RF12): com uma cópia, começa do zero, como antes do unison. Com várias,
@@ -348,6 +352,8 @@ void MatizaVoice::updateModulation()
     sources[ModMatrix::index (Source::lfo1)]       = lfos[0].value();
     sources[ModMatrix::index (Source::lfo2)]       = lfos[1].value();
     sources[ModMatrix::index (Source::lfo3)]       = lfos[2].value();
+    for (size_t m = 0; m < macroSmoothed.size(); ++m) // RF26
+        sources[ModMatrix::index (ModMatrix::macroSource (m))] = macroSmoothed[m].getCurrentValue();
 
     // 2. Deslocamento de cada destino.
     ModMatrix::computeOffsets (parameters.modSlots, sources, modOffsets);
@@ -501,6 +507,8 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
     const int numChannels = output.getNumChannels();
 
     modWheelSmoothed.setTargetValue (globalMod.modWheel);
+    for (size_t m = 0; m < macroSmoothed.size(); ++m)
+        macroSmoothed[m].setTargetValue (parameters.macros[m]);
     aftertouchSmoothed.setTargetValue (globalMod.channelPressure);
 
     // LFOs: quanto cada um anda por amostra e, no modo Free, a posição global do bloco
@@ -529,6 +537,8 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
     for (int i = 0; i < numSamples; ++i)
     {
         modWheelSmoothed.getNextValue();
+        for (auto& macro : macroSmoothed)
+            macro.getNextValue();
         aftertouchSmoothed.getNextValue();
         modEnvValue = modEnv.getNextSample();
 

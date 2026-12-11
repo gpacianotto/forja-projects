@@ -74,6 +74,10 @@ namespace ParamIDs
     inline constexpr std::array<const char*, numLfos> lfoDivision { "lfo1Division", "lfo2Division", "lfo3Division" };
     inline constexpr std::array<const char*, numLfos> lfoTrigger  { "lfo1Trigger", "lfo2Trigger", "lfo3Trigger" }; // 0 = Free, 1 = Retrigger
 
+    // Macros (RF26): fontes Macro 1–4 da matriz, em %.
+    inline constexpr std::size_t numMacros = 4;
+    inline constexpr std::array<const char*, numMacros> macro { "macro1", "macro2", "macro3", "macro4" };
+
     // Envelope de modulação (Mod Env), tempos em ms
     inline constexpr auto modEnvAttack  = "modEnvAttack";
     inline constexpr auto modEnvDecay   = "modEnvDecay";
