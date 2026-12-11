@@ -11,6 +11,7 @@
 #include "GraphMath.h"
 #include "Lfo.h"
 #include "ModMatrix.h"
+#include "MultiFilter.h"
 #include "Oscillator.h"
 #include "PartialBank.h"
 #include "Parameters.h"
@@ -36,6 +37,9 @@ struct OscillatorParameters
     // Botão No Fund (RF22)
     bool removeFundamental = false;
 
+    // Passa pelo filtro (RF24, botões 1 2 3 do grupo Filter). false = vai direto ao envelope.
+    bool filtered = true;
+
     // A fundamental sai de verdade? Com Sine a onda é só a fundamental: o botão não vale
     // (senão o oscilador ficaria mudo).
     bool cutsFundamental() const noexcept { return removeFundamental && waveform != Waveform::sine; }
@@ -59,6 +63,8 @@ struct VoiceParameters
     juce::ADSR::Parameters modEnv  { 0.005f, 0.3f, 0.0f, 0.3f }; // envelope de modulação (RF10)
     float cutoffHz     = 8000.0f;
     float resonance    = 0.7f;
+    MultiFilter::Type  filterType  = MultiFilter::Type::lowpass; // RF24
+    MultiFilter::Slope filterSlope = MultiFilter::Slope::db12;   // RF24
     float glideSeconds = 0.0f;
     float harmonicAlign = 0.0f; // RF21, 0..1 (0 = harmônicos naturais)
     ModMatrix::Slots modSlots {};
@@ -98,7 +104,7 @@ struct GlobalModState
 };
 
 // Uma voz do synth: 3 osciladores (cada um com até 8 cópias de unison, RF12) somados em estéreo
-// -> filtro passa-baixa -> envelope de amplitude (ADSR), com a matriz de modulação (RF10)
+// -> filtro (RF24: tipo, inclinação e quais osciladores passam por ele) -> envelope de amplitude (ADSR), com a matriz de modulação (RF10)
 // recalculada a cada 32 amostras.
 class MatizaVoice final : public juce::SynthesiserVoice
 {
@@ -173,6 +179,9 @@ private:
     const AlignedSpectrum::Recipe& recipeFor (size_t osc) const noexcept;
     void updateUnisonLayouts();
     float clampCutoff (float hz) const;
+    void setFilterCutoff (float hz);
+    void updateFilterCoefficients();
+    float processFilter (int channel, float input) noexcept;
     static void setEnvelopeParameters (juce::ADSR& envelope, const juce::ADSR::Parameters& newParams);
 
     const TuningEngine& tuning;
@@ -235,7 +244,19 @@ private:
     // fundamental. Anda em 20 ms ao ligar ou desligar o botão com a nota soando, sem estalar.
     std::array<juce::SmoothedValue<float>, ParamIDs::numOscillators> fundamentalCuts;
 
-    juce::dsp::StateVariableTPTFilter<float> filter;
+    // Filtro (RF24). Ao trocar tipo ou inclinação com a nota soando, `fadingFilter` guarda a
+    // configuração anterior (com o estado) e a saída passa de um para o outro em 20 ms,
+    // sem estalo.
+    MultiFilter::Chain filter, fadingFilter;
+    int filterFadeLength = 960;   // amostras em 20 ms (calculado em prepare)
+    int filterFadeLeft   = 0;     // > 0 durante o crossfade
+    double filterSampleRate = 44100.0;
+    float filterCutoffHz   = 8000.0f; // valores que estão no filtro agora
+    float filterResonance  = 0.7f;
+
+    // Parte de cada oscilador que passa pelo filtro (RF24): 1 = filtrado, 0 = direto.
+    // Anda em 20 ms ao ligar ou desligar o botão, sem estalo.
+    std::array<juce::SmoothedValue<float>, ParamIDs::numOscillators> filterSends;
     juce::ADSR adsr;
     juce::ADSR modEnv; // envelope de modulação: não toca som, só alimenta a matriz
 

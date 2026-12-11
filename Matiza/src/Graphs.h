@@ -15,7 +15,7 @@
 // segundo, na thread da interface) e só se redesenha quando algo mudou. Assim acompanha
 // knobs, automação do Ableton e o ponto do envelope, sem nunca tocar na thread de áudio.
 
-// Curva de resposta do filtro passa-baixa: frequência (log, 20 Hz–20 kHz) × ganho (dB).
+// Curva de resposta do filtro (tipo e inclinação do RF24): frequência (log, 20 Hz–20 kHz) × ganho (dB).
 // RF20: com Cutoff ou Resonance modulados e uma nota tocando, desenha a curva com os valores
 // modulados (da última voz tocada) e deixa a curva dos knobs apagada por trás.
 class FilterGraph final : public juce::Component, private juce::Timer
@@ -35,10 +35,13 @@ private:
 
     std::atomic<float>* cutoffParam = nullptr;
     std::atomic<float>* resoParam   = nullptr;
+    std::atomic<float>* typeParam   = nullptr; // RF24
+    std::atomic<float>* slopeParam  = nullptr; // RF24
     juce::NormalisableRange<float> cutoffRange, resoRange; // as mesmas faixas que a voz usa
     const ModulationDisplay& modulation;
 
     float drawnCutoff = -1.0f, drawnReso = -1.0f; // valores dos knobs no último desenho
+    float drawnType = -1.0f, drawnSlope = -1.0f;  // tipo e inclinação no último desenho
     Values drawnModulated { -1.0f, -1.0f };       // valores modulados no último desenho
 };
 

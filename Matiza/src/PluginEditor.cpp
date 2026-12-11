@@ -6,6 +6,7 @@
 #include <BinaryData.h> // logos embutidas (juce_add_binary_data, ver CMakeLists.txt)
 
 #include "EnvelopeTabs.h"
+#include "FilterPanel.h"
 #include "Graphs.h"
 #include "MasterScale.h"
 #include "MtsControl.h"
@@ -249,8 +250,9 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     filterGroup.add (std::make_unique<Knob> (apvts, ParamIDs::reso,   "Resonance"))
         .enableModulation (modulationModel, ModMatrix::Dest::resonance);
 
-    // Gráfico (RF9) acima dos knobs do filtro (os do envelope ficam dentro das abas).
-    filterGroup.setDisplay (std::make_unique<FilterGraph> (apvts, processor.modulationDisplay));
+    // Acima dos knobs do filtro: tipo, inclinação, botões 1 2 3 (RF24) e o gráfico (RF9).
+    // (Os knobs do envelope ficam dentro das abas.)
+    filterGroup.setDisplay (std::make_unique<FilterPanel> (apvts, processor.modulationDisplay));
 
     ampFilterPage.addRow ({ &voiceGroup, &outputGroup });
     ampFilterPage.addRow ({ &envelopeGroup, &filterGroup }, 2); // linha com gráficos: o dobro da altura

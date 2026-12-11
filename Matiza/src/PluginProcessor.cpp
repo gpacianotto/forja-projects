@@ -22,6 +22,8 @@ PluginProcessor::PluginProcessor()
     releaseParam   = apvts.getRawParameterValue (ParamIDs::release);
     cutoffParam    = apvts.getRawParameterValue (ParamIDs::cutoff);
     resoParam      = apvts.getRawParameterValue (ParamIDs::reso);
+    filterTypeParam  = apvts.getRawParameterValue (ParamIDs::filterType);
+    filterSlopeParam = apvts.getRawParameterValue (ParamIDs::filterSlope);
     gainParam      = apvts.getRawParameterValue (ParamIDs::gain);
     voiceModeParam = apvts.getRawParameterValue (ParamIDs::voiceMode);
     legatoParam    = apvts.getRawParameterValue (ParamIDs::legato);
@@ -40,6 +42,7 @@ PluginProcessor::PluginProcessor()
         oscParams[i].blend  = apvts.getRawParameterValue (ParamIDs::oscBlend[i]);
         oscParams[i].width  = apvts.getRawParameterValue (ParamIDs::oscWidth[i]);
         oscParams[i].noFund = apvts.getRawParameterValue (ParamIDs::oscNoFund[i]);
+        oscParams[i].filtered = apvts.getRawParameterValue (ParamIDs::filterOsc[i]);
     }
 
     for (size_t i = 0; i < modSlotParams.size(); ++i)
@@ -216,6 +219,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParam
     layout.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { ParamIDs::reso, 1 }, "Resonance", resoRange, 0.7f));
 
+    // RF24. Listas fechadas: a ordem é o valor salvo (nunca reordenar). Padrão LP 12 dB e
+    // todos os osciladores no filtro: sets antigos soam igual.
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { ParamIDs::filterType, 1 }, "Filter Type",
+        juce::StringArray { "Low-pass", "High-pass", "Band-pass", "Notch" }, 0));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { ParamIDs::filterSlope, 1 }, "Filter Slope",
+        juce::StringArray { "12 dB", "24 dB" }, 0));
+    for (size_t i = 0; i < ParamIDs::numOscillators; ++i)
+        layout.add (std::make_unique<juce::AudioParameterBool> (
+            juce::ParameterID { ParamIDs::filterOsc[i], 1 }, "Filter Osc " + juce::String (i + 1), true));
+
     // --- Saída ---
     layout.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { ParamIDs::gain, 1 }, "Volume",
@@ -365,6 +380,7 @@ void PluginProcessor::updateVoices()
         osc.blend       = oscParams[i].blend->load() / 100.0f; // % -> 0..1
         osc.width       = oscParams[i].width->load() / 100.0f;
         osc.removeFundamental = oscParams[i].noFund->load() > 0.5f; // RF22
+        osc.filtered = oscParams[i].filtered->load() > 0.5f; // RF24
     }
 
     params.glideSeconds = glideParam->load() / 1000.0f; // ms -> s
@@ -408,6 +424,8 @@ void PluginProcessor::updateVoices()
     params.adsr.release = releaseParam->load() / 1000.0f;
     params.cutoffHz     = cutoffParam->load();
     params.resonance    = resoParam->load();
+    params.filterType   = static_cast<MultiFilter::Type>  (static_cast<int> (filterTypeParam->load()));
+    params.filterSlope  = static_cast<MultiFilter::Slope> (static_cast<int> (filterSlopeParam->load()));
 
     for (int i = 0; i < synth.getNumVoices(); ++i)
         if (auto* voice = dynamic_cast<MatizaVoice*> (synth.getVoice (i)))

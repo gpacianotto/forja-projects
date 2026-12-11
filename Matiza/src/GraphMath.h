@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
+
+#include "MultiFilter.h"
 
 // Matemática dos gráficos da interface (RF9). C++ puro, sem JUCE: testável sozinha.
 namespace GraphMath
@@ -22,6 +25,37 @@ namespace GraphMath
         const double b = x / qSafe;
         const double magnitude = 1.0 / std::sqrt (a * a + b * b);
         return 20.0 * std::log10 (std::max (1.0e-9, magnitude));
+    }
+
+    // Ganho (em dB) de qualquer tipo e inclinação do filtro do RF24, pelo mesmo modelo
+    // analógico acima. Um estágio, com s = j·x:
+    //     LP = 1 / D,   HP = s² / D,   BP = (s/Q) / D,   Notch = (s² + 1) / D,
+    //     D  = s² + s/Q + 1
+    // (BP e Notch normalizados, como em MultiFilter). No 24 dB multiplica dois estágios:
+    // o 1º com Q = 1/√2 e o 2º com a ressonância.
+    inline double filterMagnitudeDb (MultiFilter::Type type, MultiFilter::Slope slope,
+                                     double freqHz, double cutoffHz, double q)
+    {
+        using Complex = std::complex<double>; // número complexo (como um par re/im com contas)
+        const Complex s (0.0, freqHz / std::max (1.0, cutoffHz));
+
+        auto stage = [&] (double stageQ)
+        {
+            const double qSafe = std::max (0.01, stageQ);
+            const Complex d = s * s + s / qSafe + 1.0;
+            switch (type)
+            {
+                case MultiFilter::Type::highpass: return (s * s) / d;
+                case MultiFilter::Type::bandpass: return (s / qSafe) / d;
+                case MultiFilter::Type::notch:    return (s * s + 1.0) / d;
+                case MultiFilter::Type::lowpass:
+                default:                          return 1.0 / d;
+            }
+        };
+
+        const Complex response = slope == MultiFilter::Slope::db24 ? stage (MultiFilter::flatQ) * stage (q)
+                                                                   : stage (q);
+        return 20.0 * std::log10 (std::max (1.0e-9, std::abs (response)));
     }
 
     // Onde cada fase do ADSR termina no eixo horizontal do desenho, de 0 a 1

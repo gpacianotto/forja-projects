@@ -109,6 +109,7 @@ if(MATIZA_BUILD_TESTS)
         tests/HarmonicsViewTests.cpp
         tests/FundamentalTests.cpp
         tests/MidiMapTests.cpp
+        tests/FilterTests.cpp
         src/TuningEngine.cpp
         src/Oscillator.cpp
         src/Wavetables.cpp

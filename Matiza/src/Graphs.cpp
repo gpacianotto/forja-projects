@@ -71,6 +71,8 @@ FilterGraph::FilterGraph (juce::AudioProcessorValueTreeState& apvts, const Modul
 {
     cutoffParam = apvts.getRawParameterValue (ParamIDs::cutoff);
     resoParam   = apvts.getRawParameterValue (ParamIDs::reso);
+    typeParam   = apvts.getRawParameterValue (ParamIDs::filterType);
+    slopeParam  = apvts.getRawParameterValue (ParamIDs::filterSlope);
     cutoffRange = apvts.getParameterRange (ParamIDs::cutoff);
     resoRange   = apvts.getParameterRange (ParamIDs::reso);
     startTimerHz (refreshHz);
@@ -93,7 +95,9 @@ FilterGraph::Values FilterGraph::modulatedValues() const
 
 void FilterGraph::timerCallback()
 {
-    if (cutoffParam->load() != drawnCutoff || resoParam->load() != drawnReso || ! (modulatedValues() == drawnModulated))
+    if (cutoffParam->load() != drawnCutoff || resoParam->load() != drawnReso
+        || typeParam->load() != drawnType || slopeParam->load() != drawnSlope
+        || ! (modulatedValues() == drawnModulated))
         repaint();
 }
 
@@ -101,6 +105,8 @@ void FilterGraph::paint (juce::Graphics& g)
 {
     drawnCutoff    = cutoffParam->load();
     drawnReso      = resoParam->load();
+    drawnType      = typeParam->load();
+    drawnSlope     = slopeParam->load();
     drawnModulated = modulatedValues();
     const bool modulated = drawnModulated.cutoff != drawnCutoff || drawnModulated.reso != drawnReso;
 
@@ -128,13 +134,16 @@ void FilterGraph::paint (juce::Graphics& g)
     // Curva: um ponto a cada 2 pixels.
     // (Não dá para usar curve.isEmpty() para achar o primeiro ponto: um Path só com o ponto
     // inicial ainda conta como vazio, e cada ponto abriria um caminho novo, sem linhas.)
-    auto makeCurve = [&area] (float cutoff, float reso)
+    const auto type  = static_cast<MultiFilter::Type>  (static_cast<int> (drawnType));
+    const auto slope = static_cast<MultiFilter::Slope> (static_cast<int> (drawnSlope));
+
+    auto makeCurve = [&area, type, slope] (float cutoff, float reso)
     {
         juce::Path path;
         bool firstPoint = true;
         for (float x = area.getX(); x <= area.getRight(); x += 2.0f)
         {
-            const double db = GraphMath::lowpassMagnitudeDb (xToHz (x, area), cutoff, reso);
+            const double db = GraphMath::filterMagnitudeDb (type, slope, xToHz (x, area), cutoff, reso);
             const float y = dbToY (db, area);
 
             if (firstPoint)

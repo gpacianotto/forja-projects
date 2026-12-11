@@ -12,14 +12,25 @@ void MatizaVoice::prepare (double sampleRate, int maxBlockSize)
     adsr.setSampleRate (sampleRate);
     modEnv.setSampleRate (sampleRate);
 
+    juce::ignoreUnused (maxBlockSize); // o filtro próprio (RF24) não aloca nada
+
     // Voz estéreo (RF12): o unison espalha as cópias entre esquerda e direita, então o filtro
     // processa dois canais (cada um guarda seu próprio estado interno).
-    filter.prepare ({ sampleRate, static_cast<juce::uint32> (maxBlockSize), 2 });
-    filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+    filterSampleRate = sampleRate;
+    filterFadeLength = juce::jmax (1, static_cast<int> (sampleRate * 0.02));
+    filterFadeLeft   = 0;
+    filter.setConfig (parameters.filterType, parameters.filterSlope);
+    filter.reset();
 
     cutoffSmoothed.reset (sampleRate, 0.02);
     cutoffSmoothed.setCurrentAndTargetValue (clampCutoff (8000.0f));
-    filter.setCutoffFrequency (cutoffSmoothed.getCurrentValue());
+    setFilterCutoff (cutoffSmoothed.getCurrentValue());
+
+    for (size_t o = 0; o < filterSends.size(); ++o)
+    {
+        filterSends[o].reset (sampleRate, 0.02);
+        filterSends[o].setCurrentAndTargetValue (parameters.oscillators[o].filtered ? 1.0f : 0.0f);
+    }
 
     for (auto& oscLevel : oscLevels)
     {
@@ -62,6 +73,32 @@ float MatizaVoice::clampCutoff (float hz) const
     return juce::jlimit (20.0f, juce::jmax (20.0f, maxHz), hz);
 }
 
+void MatizaVoice::setFilterCutoff (float hz)
+{
+    filterCutoffHz = hz;
+    updateFilterCoefficients();
+}
+
+void MatizaVoice::updateFilterCoefficients()
+{
+    filter.setCutoffAndResonance (filterCutoffHz, filterSampleRate, filterResonance);
+
+    // Durante o crossfade (RF24) o filtro antigo acompanha o cutoff, senão o som "pularia".
+    if (filterFadeLeft > 0)
+        fadingFilter.setCutoffAndResonance (filterCutoffHz, filterSampleRate, filterResonance);
+}
+
+float MatizaVoice::processFilter (int channel, float input) noexcept
+{
+    const float output = filter.process (channel, input);
+    if (filterFadeLeft <= 0)
+        return output;
+
+    // Crossfade linear: no começo só o filtro antigo, no fim só o novo.
+    const float oldWeight = static_cast<float> (filterFadeLeft) / static_cast<float> (filterFadeLength);
+    return output + oldWeight * (fadingFilter.process (channel, input) - output);
+}
+
 void MatizaVoice::setEnvelopeParameters (juce::ADSR& envelope, const juce::ADSR::Parameters& p)
 {
     // Só repassa ao ADSR quando algo mudou: juce::ADSR::setParameters recalcula a velocidade
@@ -91,6 +128,19 @@ void MatizaVoice::setParameters (const VoiceParameters& params)
         blendSmoothed[o].setTargetValue (params.oscillators[o].blend);
         widthSmoothed[o].setTargetValue (params.oscillators[o].width);
         fundamentalCuts[o].setTargetValue (params.oscillators[o].cutsFundamental() ? 1.0f : 0.0f);
+        filterSends[o].setTargetValue (params.oscillators[o].filtered ? 1.0f : 0.0f);
+    }
+
+    // RF24: tipo ou inclinação mudou. Com a nota soando, o filtro antigo continua tocando
+    // por 20 ms enquanto o novo entra (crossfade); voz parada só troca.
+    if (params.filterType != filter.getType() || params.filterSlope != filter.getSlope())
+    {
+        if (isVoiceActive())
+        {
+            fadingFilter   = filter; // cópia, estado incluído (sem alocação: só números)
+            filterFadeLeft = filterFadeLength;
+        }
+        filter.setConfig (params.filterType, params.filterSlope);
     }
 
     updateUnisonLayouts();
@@ -177,6 +227,8 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
 
         // RF22: nota nova já começa com ou sem a fundamental, sem rampa.
         fundamentalCuts[o].setCurrentAndTargetValue (fundamentalCuts[o].getTargetValue());
+        // RF24: e já com o oscilador dentro ou fora do filtro.
+        filterSends[o].setCurrentAndTargetValue (filterSends[o].getTargetValue());
     }
 
     updateUnisonLayouts();
@@ -198,9 +250,10 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
 
     // Nota nova começa com o filtro "limpo" e já no cutoff atual, sem deslizar.
     filter.reset();
+    filterFadeLeft = 0; // nota nova: sem crossfade, já na configuração atual
     cutoffSmoothed.setCurrentAndTargetValue (cutoffSmoothed.getTargetValue());
     cutoffModRatio.setCurrentAndTargetValue (cutoffModRatio.getTargetValue());
-    filter.setCutoffFrequency (clampCutoff (cutoffSmoothed.getCurrentValue() * cutoffModRatio.getCurrentValue()));
+    setFilterCutoff (clampCutoff (cutoffSmoothed.getCurrentValue() * cutoffModRatio.getCurrentValue()));
 
     adsr.noteOn();
     modEnv.noteOn();
@@ -314,7 +367,8 @@ void MatizaVoice::updateModulation()
     const float modulatedCutoff = clampCutoff (modulate (ranges.cutoff, parameters.cutoffHz, Dest::cutoff));
     cutoffSmoothed.setTargetValue (baseCutoff);
     cutoffModRatio.setTargetValue (modulatedCutoff / baseCutoff);
-    filter.setResonance (modulate (ranges.resonance, parameters.resonance, Dest::resonance));
+    filterResonance = modulate (ranges.resonance, parameters.resonance, Dest::resonance);
+    updateFilterCoefficients();
 
     // 4. Osciladores (volume, altura e fine).
     if (isVoiceActive())
@@ -510,12 +564,13 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
         }
 
         if (cutoffSmoothed.isSmoothing() || cutoffModRatio.isSmoothing())
-            filter.setCutoffFrequency (clampCutoff (cutoffSmoothed.getNextValue() * cutoffModRatio.getNextValue()));
+            setFilterCutoff (clampCutoff (cutoffSmoothed.getNextValue() * cutoffModRatio.getNextValue()));
 
         for (size_t k = 0; k < lfos.size(); ++k)
             lfos[k].advance (lfoIncrements[k]);
 
-        float rawLeft = 0.0f, rawRight = 0.0f;
+        // RF24: o que passa pelo filtro (wet) e o que vai direto ao envelope (dry).
+        float wetLeft = 0.0f, wetRight = 0.0f, dryLeft = 0.0f, dryRight = 0.0f;
 
         for (size_t o = 0; o < oscillators.size(); ++o)
         {
@@ -523,6 +578,7 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
 
             // RF22: lido antes do "continue", para a rampa andar mesmo com o oscilador mudo.
             const float fundamentalCut = fundamentalCuts[o].getNextValue();
+            const float filterSend     = filterSends[o].getNextValue(); // RF24, idem
 
             // Oscilador mudo e parado em 0: não gasta CPU calculando a onda.
             if (oscLevel <= 0.0f)
@@ -549,12 +605,18 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
                 right += copySample * unisonLayout.gainRight[k];
             }
 
-            rawLeft  += left * oscLevel;
-            rawRight += right * oscLevel;
+            left  *= oscLevel;
+            right *= oscLevel;
+            wetLeft  += left * filterSend;
+            wetRight += right * filterSend;
+            dryLeft  += left - left * filterSend;
+            dryRight += right - right * filterSend;
         }
 
-        const float filteredLeft  = filter.processSample (0, rawLeft);
-        const float filteredRight = filter.processSample (1, rawRight);
+        const float filteredLeft  = processFilter (0, wetLeft) + dryLeft;
+        const float filteredRight = processFilter (1, wetRight) + dryRight;
+        if (filterFadeLeft > 0)
+            --filterFadeLeft;
         lastEnvelopeLevel = adsr.getNextSample();
         const float gain  = lastEnvelopeLevel * level;
         ++samplesInStage;

@@ -49,9 +49,13 @@ namespace ParamIDs
     inline constexpr auto sustain = "sustain";
     inline constexpr auto release = "release";
 
-    // Filtro passa-baixa
+    // Filtro
     inline constexpr auto cutoff = "cutoff";
     inline constexpr auto reso   = "reso";
+    inline constexpr auto filterType  = "filterType";  // RF24: Low-pass, High-pass, Band-pass, Notch
+    inline constexpr auto filterSlope = "filterSlope"; // RF24: 12 dB, 24 dB
+    // Osciladores que passam pelo filtro (RF24, botões 1 2 3)
+    inline constexpr std::array<const char*, numOscillators> filterOsc { "filterOsc1", "filterOsc2", "filterOsc3" };
 
     // Saída
     inline constexpr auto gain = "gain";

@@ -68,6 +68,9 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 | Osciladores (RF12) | Blend (`osc1Blend`, `osc2Blend`, `osc3Blend`) | 0 a 100 % | 50 % |
 | Osciladores (RF12) | Width (`osc1Width`, `osc2Width`, `osc3Width`) | 0 a 100 % | 100 % |
 | Osciladores (RF22) | Sem fundamental (`osc1NoFund`, `osc2NoFund`, `osc3NoFund`) | sim/não | não |
+| Filtro (RF24) | Tipo (`filterType`) | Low-pass, High-pass, Band-pass, Notch (lista fechada) | Low-pass |
+| Filtro (RF24) | Inclinação (`filterSlope`) | 12 dB, 24 dB (lista fechada) | 12 dB |
+| Filtro (RF24) | Osciladores no filtro (`filterOsc1`, `filterOsc2`, `filterOsc3`) | sim/não | sim |
 
 **Parâmetros da matriz de modulação (v0.4)**
 
@@ -226,6 +229,14 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Esperando o CC:** o knob pisca com um contorno. Esc, clique fora do knob ou "Cancel MIDI Learn" cancelam. Knob mapeado mostra "CC n" pequeno no canto.
   - **Threads:** a thread de áudio só lê a tabela CC → parâmetro (128 atômicos) e anota o último valor de cada CC mapeado (atômicos); um timer de 60 Hz na thread da interface (do processador, funciona com a janela fechada) aplica o valor ao parâmetro com `setValueNotifyingHost` (o Live grava automação se estiver gravando), confirma o CC aprendido e grava o arquivo. Sem alocação nem lock no áudio. A suavização de cada parâmetro (cutoff, volumes) cuida dos degraus de 1/127 e do atraso de até ~17 ms.
   - O Live tem o próprio MIDI Map (Ctrl+M); o MIDI Learn interno é conveniência a mais. Se o mesmo CC estiver nos dois, os dois agem.
+- RF24 (v0.16): **tipos de filtro, inclinação e escolha dos osciladores filtrados.** Pedido em 11/12/2026.
+  - **Tipos** (`filterType`): Low-pass, High-pass, Band-pass e Notch. Lista fechada (a ordem é o valor salvo). Padrão Low-pass e 12 dB: sets antigos soam iguais.
+  - **Inclinação** (`filterSlope`): 12 dB/oitava (1 estágio de 2 polos, o filtro de hoje) ou 24 dB/oitava (2 estágios em série). No 24 dB o primeiro estágio tem Q fixo de 0,707 (sem pico) e a ressonância fica só no segundo, para o pico não somar e estourar. No Band-pass o rótulo é a ordem do filtro: 12 dB cai 6 dB/oitava de cada lado; 24 dB, 12 de cada lado.
+  - **Motor:** filtro state variable TPT próprio (`src/MultiFilter.h`, C++ puro, testável), com as mesmas contas do `juce::dsp::StateVariableTPTFilter` usado até a v0.15; cada estágio calcula as saídas LP, BP e HP de uma vez. Band-pass normalizado (pico de 0 dB no cutoff; a ressonância estreita a banda em vez de subir o volume). Notch = entrada − Band-pass normalizado.
+  - **Sem estalo ao trocar tipo ou inclinação** com a nota soando (ou por automação): a voz guarda uma cópia do filtro com a configuração anterior (estado incluído) e faz um crossfade de 20 ms da saída antiga para a nova. O 2º estágio é zerado ao ser ligado (o crossfade esconde o começo).
+  - **Osciladores no filtro** (`filterOsc1`…`filterOsc3`, ligados por padrão): oscilador desligado aqui pula o filtro e vai direto para o envelope de volume, somado depois do filtro. Ligar ou desligar anda em 20 ms (a parte de cada oscilador vai trocando entre o caminho filtrado e o direto), sem estalo. Uso típico: grave limpo (Osc 2 Sine sem filtro) com os outros osciladores passando por um High-pass ou por um filtro modulado.
+  - **Modulação:** Cutoff e Resonance continuam destinos da matriz em todos os tipos. Tipo, inclinação e roteamento são automatizáveis, mas não são destinos da matriz.
+  - **Interface:** no grupo Filter, acima dos knobs, a escolha do tipo, a da inclinação e três botões **1 2 3** (osciladores que passam pelo filtro). O gráfico (RF9/RF20) desenha a curva do tipo e da inclinação escolhidos, com os mesmos valores modulados.
 
 ## Modelo de afinação
 
@@ -389,6 +400,7 @@ São seis etapas curtas, e cada uma termina com algo que você pode tocar ou tes
 | 25. Teste de escuta | Acordes em 7, 10, 12 e 19 EDO com e sem Align, teste cego com os produtores parceiros | Preferência pelo alinhado nas EDOs distantes do 12-TET |
 | 26. Remover a fundamental | Botão No Fund por oscilador: subtração do nível 20, rampa de 20 ms, regra da Sine, senoide 1 do Align (RF22); testes | Grave com Osc 1 Saw unison 7 sem fundamental + Osc 2 Sine: em mono (Utility) o grave não cancela; ligar e desligar com a nota soando não estala; com o Align ligado a barra do 1º harmônico some e o som continua sem a fundamental |
 | 27. MIDI Learn | `MidiMap` (lógica pura, testes), aprendizado e aplicação do CC no processador, arquivo global, menu MIDI em todos os knobs, contorno piscando e "CC n" (RF23) | No Live com um controlador: aprender o Cutoff num knob físico e girá-lo move o knob e o som; outra instância do Matiza já responde ao mesmo CC; fechar e reabrir o Live mantém o mapeamento; Remove MIDI desfaz; Esc cancela |
+| 28. Tipos de filtro e roteamento | `MultiFilter` (LP, HP, BP, Notch, 12/24 dB) com testes, crossfade na troca, osciladores no filtro com rampa, interface e gráfico (RF24) | Set antigo soa igual (LP 12 dB); HP 24 dB tira o grave de uma serra; trocar o tipo com a nota soando não estala; Osc 2 Sine fora do filtro com o cutoff fechado continua soando inteiro; pluginval nível 5 |
 
 Uma sugestão de ritmo: as etapas 1 e 2 cabem numa primeira noite, e a etapa 3 é o marco que prova a ideia.
 
