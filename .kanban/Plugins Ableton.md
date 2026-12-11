@@ -192,7 +192,10 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # DSP: tipos de filtro (LP, HP, BP, Notch, 12/24 dB) e osciladores no filtro
+
+## Concluído
+
+- [x] # DSP: tipos de filtro (LP, HP, BP, Notch, 12/24 dB) e osciladores no filtro
 	
 	Pedido em 11/12/2026: filtros High-pass e Band-pass com inclinações diferentes, e escolher quais osciladores passam pelo filtro. Ver RF24 e a etapa 28 no Spec.
 	
@@ -207,12 +210,9 @@ kanban-plugin: board
 	- [x] Voz: tipos, inclinação, crossfade de 20 ms e osciladores no filtro com rampa de 20 ms
 	- [x] Parâmetros `filterType`, `filterSlope`, `filterOsc1..3`; faixa no grupo Filter (`FilterPanel.h`: tipo, inclinação, botões 1 2 3) e gráfico com o tipo e a inclinação
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
-	- [ ] Teste no Ableton: set antigo igual; HP 24 dB numa serra; BP e Notch com cutoff modulado por LFO; trocar o tipo com a nota soando; Osc 2 Sine fora do filtro com cutoff fechado
+	- [x] Teste no Ableton: set antigo igual; HP 24 dB numa serra; BP e Notch com cutoff modulado por LFO; trocar o tipo com a nota soando; Osc 2 Sine fora do filtro com cutoff fechado (testado pelo Guilherme em 11/12/2026)
 	
 	#Matiza
-
-
-## Concluído
 
 - [x] # Feat: MIDI Learn nos knobs
 	
