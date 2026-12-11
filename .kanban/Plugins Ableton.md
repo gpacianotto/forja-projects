@@ -86,6 +86,8 @@ kanban-plugin: board
 	#Workspace
 - [ ] # Feat: landing page v0 (site da Forja Instruments)
 	
+	> Desde 19/11/2026 o site tem repositório (`forja-site`, pasta `Projetos de Software\Forja Site`) e **quadro próprio** (`.kanban/Forja Site.md` lá). As tarefas do site seguem por lá; este card fica como histórico das decisões.
+	
 	Primeira versão do site, com a página do Matiza. Além de vender, é **pré-requisito da Paddle**: a aprovação do domínio bloqueia a primeira venda real (ver card "Feat: licenciamento", seção "Aprovação do domínio"). Pôr uma versão simples no ar cedo, mesmo antes das demos dos produtores.
 	
 	Estrutura e conteúdo já propostos em [[Plano de produto — Matiza, by Forja Instruments]], seção "Nossa landing page e modelo de venda".
@@ -190,7 +192,10 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # Feat: MIDI Learn nos knobs
+
+## Concluído
+
+- [x] # Feat: MIDI Learn nos knobs
 	
 	Clique direito em qualquer knob → **MIDI Learn**: o próximo CC recebido passa a controlar aquele knob, como no Serum. Para quem tem controlador MIDI. Pedido em 16/11/2026. Ver RF23 no Spec.
 	
@@ -206,11 +211,11 @@ kanban-plugin: board
 	- [x] `MidiMap.h` (lógica pura) + 8 testes; 162 testes passando no Linux (18/11/2026)
 	- [x] `MidiLearn` no processador: arquivo global compartilhado (`SharedResourcePointer`), tabela CC → parâmetro em atômicos, aprendizado e aplicação do CC pelo timer
 	- [x] Menu com seção MIDI em todos os knobs (MIDI Learn, Cancel, Remove MIDI (CC n)), contorno piscando enquanto espera, "CC n" no canto do knob mapeado; Esc e clique fora cancelam (conferido no Standalone em 18/11/2026)
-	- [ ] Build Debug/Release no Windows sem warnings, testes, pluginval nível 5
-	- [ ] Teste no Ableton com controlador: aprender (Cutoff num knob físico), o "CC n" aparece, girar move o knob e o som, outra instância já responde, fechar e reabrir o Live mantém, Remove MIDI, CC 1, automação gravada pelo Live
+	- [x] Build Debug/Release no Windows sem warnings, 162 testes, pluginval nível 5 (Release) (11/12/2026)
+	- [x] Teste no Ableton com controlador: aprender (Cutoff num knob físico), o "CC n" aparece, girar move o knob e o som, outra instância já responde, fechar e reabrir o Live mantém, Remove MIDI, CC 1, automação gravada pelo Live (testado pelo Guilherme em 11/12/2026)
 	
 	#Matiza
-- [ ] # Feat: remover a fundamental do oscilador
+- [x] # Feat: remover a fundamental do oscilador
 	
 	Botão por oscilador que tira a frequência fundamental da onda, como no Serum. Pedido em 16/11/2026. Ver RF22 no Spec.
 	
@@ -228,13 +233,10 @@ kanban-plugin: board
 	- [x] Parâmetro, botão **No Fund** ao lado da forma de onda (apagado com Sine), rampa de 20 ms na voz
 	- [x] Interação com o RF21 (`PartialBank::setFundamentalGain`)
 	- [x] Gráfico da onda sem a fundamental; gráfico dos harmônicos sem a barra do 1º
-	- [ ] Build Debug/Release no Windows sem warnings, testes, pluginval nível 5 (o código foi conferido no Linux: testes e compilação dos arquivos com JUCE, sem montar o plugin)
-	- [ ] Teste no Ableton: grave com Osc 1 Saw unison 7 sem fundamental + Osc 2 Sine; conferir em mono (Utility) que o grave não cancela; ligar e desligar com nota soando (sem estalo); Sine apaga o botão; Custom; com Align ligado
+	- [x] Build Debug/Release no Windows sem warnings, 162 testes, pluginval nível 5 (Release) (11/12/2026)
+	- [x] Teste no Ableton: grave com Osc 1 Saw unison 7 sem fundamental + Osc 2 Sine; conferir em mono (Utility) que o grave não cancela; ligar e desligar com nota soando (sem estalo); Sine apaga o botão; Custom; com Align ligado (testado pelo Guilherme em 11/12/2026)
 	
 	#Matiza
-
-
-## Concluído
 
 - [x] # DSP: harmônicos alinhados à escala (estudo de viabilidade)
 	
