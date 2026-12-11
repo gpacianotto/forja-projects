@@ -75,6 +75,9 @@ PluginProcessor::PluginProcessor()
         synth.addVoice (new MatizaVoice (tuning, globalMod, modRanges));
 
     synth.addSound (new MatizaSound());
+
+    // Por último: ouve os parâmetros, que já existem (RF25).
+    presetManager = std::make_unique<PresetManager> (*this);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParameterLayout()
@@ -604,15 +607,31 @@ juce::AudioProcessorEditor* PluginProcessor::createEditor()
     return new PluginEditor (*this);
 }
 
-void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
+juce::ValueTree PluginProcessor::createStateTree()
 {
     auto state = apvts.copyState();
 
     // RF17: uma tabela desenhada para outro EDO já foi descartada (o EDO mudou por automação
-    // ou com a interface fechada); não vai para o set.
+    // ou com a interface fechada); não vai para o set nem para o preset.
     const auto table = TuningTable::fromString (state.getProperty (tuningTableId).toString().toStdString());
     if (! table || ! table->isFor (juce::roundToInt (edoParam->load())))
         state.removeProperty (tuningTableId, nullptr);
+
+    return state;
+}
+
+void PluginProcessor::restoreStateTree (const juce::ValueTree& state)
+{
+    apvts.replaceState (state);
+    loadShapesFromState();
+    loadTuningTableFromState();
+}
+
+void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = createStateTree();
+    // RF25: o "*" do preset vai junto com o set (o nome e o caminho já estão no estado).
+    state.setProperty (PresetManager::modifiedId, presetManager->isModified(), nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
@@ -624,9 +643,18 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
     {
         if (xml->hasTagName (apvts.state.getType()))
         {
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
-            loadShapesFromState();
-            loadTuningTableFromState();
+            auto state = juce::ValueTree::fromXml (*xml);
+
+            // Set salvo antes dos presets (RF25): o som não é o Init nem preset nenhum.
+            if (! state.hasProperty (PresetManager::nameId))
+            {
+                state.setProperty (PresetManager::nameId, "Untitled", nullptr);
+                state.setProperty (PresetManager::locationId, juce::String(), nullptr);
+            }
+
+            presetManager->beginRestore(); // trocar o estado do set não é "som modificado"
+            restoreStateTree (state);
+            presetManager->endRestore (static_cast<bool> (state.getProperty (PresetManager::modifiedId, false)));
         }
     }
 }
@@ -634,6 +662,7 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
 void PluginProcessor::setLfoPoints (std::size_t lfo, const ShapePoints& points)
 {
     customShapes->setLfoPoints (lfo, points);
+    presetManager->markModified(); // RF25
     // Guarda no estado: vai junto com o set quando o Ableton salvar.
     apvts.state.setProperty (lfoPointsId (lfo), juce::String (points.toString()), nullptr);
 }
@@ -641,6 +670,7 @@ void PluginProcessor::setLfoPoints (std::size_t lfo, const ShapePoints& points)
 void PluginProcessor::setOscPoints (std::size_t osc, const ShapePoints& points)
 {
     customShapes->setOscPoints (osc, points);
+    presetManager->markModified(); // RF25
     apvts.state.setProperty (oscPointsId (osc), juce::String (points.toString()), nullptr);
 }
 
@@ -659,6 +689,7 @@ void PluginProcessor::loadShapesFromState()
 void PluginProcessor::setTuningTable (const TuningTable& table)
 {
     tuningTableUi = table;
+    presetManager->markModified(); // RF25 (ignorado enquanto um preset ou o set é carregado)
     tuningTables.beginWrite() = table;
     tuningTables.publish();
 

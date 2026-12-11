@@ -169,7 +169,9 @@ void TabPage::resized()
 PluginEditor::PluginEditor (PluginProcessor& processor)
     : AudioProcessorEditor (processor),
       pluginProcessor (processor),
-      modulationModel (processor.apvts, &processor.modulationDisplay)
+      modulationModel (processor.apvts, &processor.modulationDisplay),
+      presetBar (processor.getPresetManager()),
+      presetDialog (processor.getPresetManager())
 {
     setLookAndFeel (&lookAndFeel);
 
@@ -380,6 +382,13 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     logoButton.setTooltip ("About Matiza");
     logoButton.onClick = [this] { aboutOverlay.show(); };
     addAndMakeVisible (logoButton);
+
+    // Presets (RF25). A barra vai depois das abas para ficar por cima da fileira delas.
+    presetBar.onSaveAs = [this] { presetDialog.showSaveAs(); };
+    presetBar.onDelete = [this] { presetDialog.showDelete(); };
+    presetDialog.onDone = [this] { presetBar.refreshText(); };
+    addAndMakeVisible (presetBar);
+    addChildComponent (presetDialog); // invisível até Save As ou Delete
 
     addChildComponent (aboutOverlay); // invisível até clicar na logo
 
@@ -632,6 +641,19 @@ void PluginEditor::resized()
     auto header = area.removeFromTop (headerHeight + margin / 2);
     tabs.setBounds (area);
     aboutOverlay.setBounds (getLocalBounds());
+    presetDialog.setBounds (getLocalBounds());
+
+    // Barra de presets (RF25) no espaço livre à direita das abas, na mesma fileira.
+    {
+        auto& tabBar = tabs.getTabbedButtonBar();
+        const int lastTab = tabBar.getNumTabs() - 1;
+        const int tabsRight = lastTab >= 0 && tabBar.getTabButton (lastTab) != nullptr
+                                ? tabs.getX() + tabBar.getX() + tabBar.getTabButton (lastTab)->getRight()
+                                : area.getX();
+        auto barArea = area.withHeight (tabBarDepth).withTrimmedRight (margin);
+        barArea.setLeft (juce::jmax (tabsRight + 16, barArea.getRight() - 380));
+        presetBar.setBounds (barArea.reduced (0, 3));
+    }
 
     // Logo MTZ à esquerda, centralizada na altura, com a proporção do arquivo.
     const auto titleArea = header.reduced (margin, 0).removeFromLeft (titleWidth);

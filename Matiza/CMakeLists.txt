@@ -50,6 +50,9 @@ target_sources(Matiza PRIVATE
     src/MtsControl.cpp
     src/Controls.cpp
     src/MidiLearn.cpp
+    src/PresetManager.cpp
+    src/PresetBar.cpp
+    src/PresetDialog.cpp
     src/MatizaVoice.cpp
     src/Oscillator.cpp
     src/Wavetables.cpp
@@ -110,6 +113,7 @@ if(MATIZA_BUILD_TESTS)
         tests/FundamentalTests.cpp
         tests/MidiMapTests.cpp
         tests/FilterTests.cpp
+        tests/PresetTests.cpp
         src/TuningEngine.cpp
         src/Oscillator.cpp
         src/Wavetables.cpp

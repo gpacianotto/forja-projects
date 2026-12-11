@@ -9,6 +9,7 @@
 #include "MatizaSynthesiser.h"
 #include "MidiLearn.h"
 #include "ModulationDisplay.h"
+#include "PresetManager.h"
 #include "Parameters.h"
 #include "TripleBuffer.h"
 #include "TuningEngine.h"
@@ -46,6 +47,20 @@ public:
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
+
+    // Estado completo como ValueTree (parâmetros, formas desenhadas, afinação desenhada), e a
+    // volta. Usados pelo set do Live e pelos presets (RF25). Só na thread da interface.
+    juce::ValueTree createStateTree();
+    void restoreStateTree (const juce::ValueTree& state);
+
+    // Presets (RF25). Só na thread da interface.
+    PresetManager& getPresetManager() noexcept { return *presetManager; }
+
+    // Nomes das propriedades do estado onde as formas e a afinação desenhadas são salvas
+    // (junto com os parâmetros). Públicos para o PresetManager.
+    static juce::Identifier lfoPointsId (std::size_t lfo) { return "lfo" + juce::String (lfo + 1) + "Points"; }
+    static juce::Identifier oscPointsId (std::size_t osc) { return "osc" + juce::String (osc + 1) + "Points"; }
+    static inline const juce::Identifier tuningTableId { "tuningTable" };
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts;
@@ -110,19 +125,18 @@ public:
     std::array<VoicePitchDisplay, numVoices> voicePitchDisplay {};
 
 private:
-    // Nomes das propriedades do estado onde os pontos são salvos (junto com os parâmetros).
-    static juce::Identifier lfoPointsId (std::size_t lfo) { return "lfo" + juce::String (lfo + 1) + "Points"; }
-    static juce::Identifier oscPointsId (std::size_t osc) { return "osc" + juce::String (osc + 1) + "Points"; }
     void loadShapesFromState();
 
     // Afinação desenhada (RF17): cópia da interface + entrega ao áudio sem lock.
-    static inline const juce::Identifier tuningTableId { "tuningTable" };
     void loadTuningTableFromState();
     TuningTable tuningTableUi;
     TripleBuffer<TuningTable> tuningTables;
 
     // No heap: as tabelas ocupam ~1,6 MB (ver CustomShapes.h).
     std::unique_ptr<CustomShapes> customShapes = std::make_unique<CustomShapes>();
+
+    // Presets (RF25). Criado no fim do construtor (precisa dos parâmetros prontos).
+    std::unique_ptr<PresetManager> presetManager;
 
     // Parâmetros lidos na thread de áudio (atômicos, donos são o apvts)
     std::atomic<float>* edoParam       = nullptr;

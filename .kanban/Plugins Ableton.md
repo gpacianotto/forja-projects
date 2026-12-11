@@ -171,19 +171,6 @@ kanban-plugin: board
 	- [ ] Teste no Ableton: kick → Volume (ducking), kick → Cutoff, kick → Align (RF21), sem sinal no sidechain, set antigo abrindo igual
 	
 	#Matiza
-- [ ] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
-	
-	Prioridade alta (análise de concorrentes, 11/12/2026). Quem compra um synth abre a lista de presets antes de girar um knob; Serum, Vital e Pigments têm navegador com categorias. É o item 5 do roadmap do Spec.
-	
-	**Proposta**
-	- Navegador no cabeçalho: nome do preset, setas anterior/próximo, lista por categoria (Bass, Lead, Pad, Pluck, Keys, FX…), busca.
-	- Salvar/Salvar como em arquivo na pasta do usuário (`Documents\Forja Instruments\Matiza\Presets`); o arquivo guarda o estado completo (parâmetros, formas desenhadas, afinação desenhada).
-	- Banco de fábrica embutido no plugin; as demos dos produtores parceiros viram presets.
-	- [a definir] O preset carrega a afinação (EDO, tabela) ou mantém a atual? Talvez um cadeado "manter afinação".
-	- [a definir] Tags, favoritos, autor.
-	- Trocar de preset nunca muda IDs de parâmetro; preset de versão antiga abre igual (mesma regra dos sets).
-	
-	#Matiza
 - [ ] # Feat: macros (4 a 8 knobs de controle)
 	
 	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
@@ -325,6 +312,33 @@ kanban-plugin: board
 
 
 ## Em Revisão
+
+- [ ] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
+	
+	Prioridade alta (análise de concorrentes, 11/12/2026). Quem compra um synth abre a lista de presets antes de girar um knob; Serum, Vital e Pigments têm navegador com categorias. É o item 5 do roadmap do Spec.
+	
+	**Proposta**
+	- Navegador no cabeçalho: nome do preset, setas anterior/próximo, lista por categoria (Bass, Lead, Pad, Pluck, Keys, FX…), busca.
+	- Salvar/Salvar como em arquivo na pasta do usuário (`Documents\Forja Instruments\Matiza\Presets`); o arquivo guarda o estado completo (parâmetros, formas desenhadas, afinação desenhada).
+	- Banco de fábrica embutido no plugin; as demos dos produtores parceiros viram presets.
+	- [a definir] O preset carrega a afinação (EDO, tabela) ou mantém a atual? Talvez um cadeado "manter afinação".
+	- [a definir] Tags, favoritos, autor.
+	- Trocar de preset nunca muda IDs de parâmetro; preset de versão antiga abre igual (mesma regra dos sets).
+	
+	**Decidido (11/12/2026)** — ver RF25 e a etapa 29 no Spec
+	- Cadeado **Keep tuning** ligado por padrão: carregar preset não mexe em EDO, Base Freq, Ref Note, bend e afinação desenhada.
+	- Primeira versão com **barra no cabeçalho + menu** (Factory/User por categoria, ◀ ▶, `*` de modificado); busca, tags e favoritos depois.
+	- Banco de fábrica: só a estrutura e o **Init**; os sons vêm depois (Guilherme e produtores salvam pelo próprio Save).
+	
+	**Etapas**
+	- [x] RF25 no Spec (e etapa 29 no plano)
+	- [x] `PresetLogic.h` (lógica pura) + 13 testes em `PresetTests.cpp`; 189 testes passando
+	- [x] Processador: `PresetManager` (salvar/carregar com Keep tuning, `*`, nome no set, Init de fábrica, Delete para a Lixeira); set antigo abre como "Untitled"
+	- [x] Interface: `PresetBar` à direita das abas (cabe no tamanho mínimo, conferido no Standalone), menus, `PresetDialog` (Save As, sobrescrever, Delete)
+	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
+	- [ ] Teste no Ableton
+	
+	#Matiza
 
 
 ## Concluído

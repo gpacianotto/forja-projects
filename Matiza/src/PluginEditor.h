@@ -6,6 +6,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "AboutOverlay.h"
+#include "PresetBar.h"
+#include "PresetDialog.h"
 #include "Controls.h"
 #include "ModulationUI.h"
 #include "Palette.h"
@@ -191,6 +193,10 @@ private:
 
     // Logo MTZ no cabeçalho; clicar abre a tela Sobre.
     juce::DrawableButton logoButton { "About Matiza", juce::DrawableButton::ImageFitted };
+
+    // Presets (RF25): barra à direita das abas e painel de Save As / Delete por cima de tudo.
+    PresetBar presetBar;
+    PresetDialog presetDialog;
 
     // Por último: fica por cima de todos os outros componentes quando aberta.
     AboutOverlay aboutOverlay;
