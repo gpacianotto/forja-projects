@@ -313,7 +313,10 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
+
+## Concluído
+
+- [x] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
 	
 	Prioridade alta (análise de concorrentes, 11/12/2026). Quem compra um synth abre a lista de presets antes de girar um knob; Serum, Vital e Pigments têm navegador com categorias. É o item 5 do roadmap do Spec.
 	
@@ -321,7 +324,7 @@ kanban-plugin: board
 	- Navegador no cabeçalho: nome do preset, setas anterior/próximo, lista por categoria (Bass, Lead, Pad, Pluck, Keys, FX…), busca.
 	- Salvar/Salvar como em arquivo na pasta do usuário (`Documents\Forja Instruments\Matiza\Presets`); o arquivo guarda o estado completo (parâmetros, formas desenhadas, afinação desenhada).
 	- Banco de fábrica embutido no plugin; as demos dos produtores parceiros viram presets.
-	- [a definir] O preset carrega a afinação (EDO, tabela) ou mantém a atual? Talvez um cadeado "manter afinação".
+	- O preset carrega a afinação? Resolvido com o cadeado Keep tuning (abaixo).
 	- [a definir] Tags, favoritos, autor.
 	- Trocar de preset nunca muda IDs de parâmetro; preset de versão antiga abre igual (mesma regra dos sets).
 	
@@ -336,12 +339,9 @@ kanban-plugin: board
 	- [x] Processador: `PresetManager` (salvar/carregar com Keep tuning, `*`, nome no set, Init de fábrica, Delete para a Lixeira); set antigo abre como "Untitled"
 	- [x] Interface: `PresetBar` à direita das abas (cabe no tamanho mínimo, conferido no Standalone), menus, `PresetDialog` (Save As, sobrescrever, Delete)
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
-	- [ ] Teste no Ableton
+	- [x] Teste no Ableton (testado pelo Guilherme em 11/12/2026)
 	
 	#Matiza
-
-
-## Concluído
 
 - [x] # DSP: tipos de filtro (LP, HP, BP, Notch, 12/24 dB) e osciladores no filtro
 	
