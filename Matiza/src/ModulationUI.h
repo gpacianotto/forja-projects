@@ -17,7 +17,7 @@
 // pela interface é só mudar parâmetros: o áudio lê os mesmos valores pelos atômicos, e o estado
 // é salvo com o set como qualquer outro parâmetro.
 
-// Lê e altera os 8 slots. Usado pelos knobs (arrastar e soltar, anel) e pela lista de slots.
+// Lê e altera os 32 slots (RF27). Usado pelos knobs (arrastar e soltar, anel) e pela lista de slots.
 class ModulationModel
 {
 public:
@@ -137,7 +137,7 @@ private:
     ModMatrix::Source source;
 };
 
-// Lista dos 8 slots: fonte, destino, quantidade e botão de apagar.
+// Lista dos 32 slots (RF27): fonte, destino, quantidade e botão de apagar, com rolagem.
 class ModSlotList final : public juce::Component
 {
 public:
@@ -150,6 +150,12 @@ private:
     // Visual da barra de quantidade (preenche a partir do centro). Declarado antes das
     // linhas: é destruído depois delas, que o usam.
     std::unique_ptr<juce::LookAndFeel> barLookAndFeel;
+
+    // Área com rolagem (RF27: 32 linhas não cabem). O conteúdo é declarado antes do Viewport,
+    // que só aponta para ele: o Viewport é destruído primeiro.
+    juce::Component rowsContent;
+    juce::Viewport viewport;
+    static constexpr int rowHeight = 30;
 
     struct Row; // definido no .cpp (pimpl: os detalhes ficam fora do .h)
     std::array<std::unique_ptr<Row>, ParamIDs::numModSlots> rows;

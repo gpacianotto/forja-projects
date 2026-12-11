@@ -77,15 +77,15 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 
 | Grupo | Parâmetro (ID) | Faixa | Padrão |
 | --- | --- | --- | --- |
-| Matriz | Fonte do slot N (`mod1Source` … `mod8Source`) | lista de fontes (abaixo), não automatizável | None |
-| Matriz | Destino do slot N (`mod1Dest` … `mod8Dest`) | lista de destinos (abaixo), não automatizável | None |
-| Matriz | Quantidade do slot N (`mod1Amount` … `mod8Amount`) | -100 a +100 % | 0 % |
+| Matriz | Fonte do slot N (`mod1Source` … `mod32Source`; 9 a 32 desde o RF27) | lista de fontes (abaixo), não automatizável | None |
+| Matriz | Destino do slot N (`mod1Dest` … `mod32Dest`) | lista de destinos (abaixo), não automatizável | None |
+| Matriz | Quantidade do slot N (`mod1Amount` … `mod32Amount`) | -100 a +100 % | 0 % |
 | Mod Env | Attack / Decay / Sustain / Release (`modEnvAttack`, `modEnvDecay`, `modEnvSustain`, `modEnvRelease`) | mesmas faixas do envelope de volume | 5 ms / 300 ms / 0 / 300 ms |
 
 **Listas fechadas** (a ordem é o valor salvo: nunca reordenar nem remover; opções novas só ocupam as vagas reservadas)
 
 - Fontes: None, Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Reserved 1, Reserved 2, Macro 1, Macro 2, Macro 3, Macro 4 (macros acrescentados no fim pelo RF26: a fonte de um slot não é automatizável, então o set guarda só o índice e nenhum índice antigo muda).
-- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4.
+- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4, e no fim (RF27): Osc 1 Detune, Osc 1 Blend, Osc 1 Width, Osc 2 Detune, Osc 2 Blend, Osc 2 Width, Osc 3 Detune, Osc 3 Blend, Osc 3 Width, Align, Volume, LFO 1 Rate, LFO 2 Rate, LFO 3 Rate, Amp Attack, Amp Decay, Amp Release, Mod Env Attack, Mod Env Decay, Mod Env Release.
 
 **Parâmetros dos LFOs (v0.5)** — N = 1, 2, 3
 
@@ -254,6 +254,14 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Nome de cada macro** editável (duplo clique no nome), salvo no estado do plugin e nos presets (RF25); padrão "Macro N". Preset sem nomes volta ao padrão. A lista de slots e o menu dos anéis continuam mostrando "Macro N".
   - **Destinos:** os mesmos da matriz hoje (decidido em 11/12/2026). Quando a matriz ganhar destinos (card "Feat: matriz maior e qualquer knob como destino"), os macros os alcançam sem mudar nada aqui.
   - **Interface** (decidido em 11/12/2026): faixa **Macros** sempre visível embaixo da janela, em todas as abas, com os 4 knobs (com MIDI Learn, RF23), o nome e a alça de arrastar na cor do macro. Para as abas não perderem altura, o tamanho mínimo e inicial da janela passa de 840 × 560 para 840 × 650 (máximo 1680 × 1300).
+- RF27 (v0.19): **matriz maior: 32 slots e qualquer knob de som como destino.** Pedido em 11/12/2026 (os macros do RF26 alcançavam só 12 destinos).
+  - **32 slots** (eram 8; decidido em 11/12/2026). Os slots 9 a 32 são parâmetros novos: sets e presets antigos os abrem vazios. A lista da aba Matrix ganha rolagem.
+  - **20 destinos novos**, no fim da lista (o destino não é automatizável, então nenhum índice antigo muda): Detune, Blend e Width de cada oscilador; Align (RF21); Volume (volume da voz, em dB sobre o knob Volume: ducking, tremolo); Rate dos 3 LFOs; Attack, Decay e Release do Amp Env e do Mod Env. Sustain, Unison (número de cópias), Octave/Steps e botões continuam fora.
+  - **Regra geral:** cada destino soma na posição normalizada do próprio knob (0 a 1), como o Cutoff desde o RF10. O mapa destino → parâmetro fica em `ModTargets.h`; Pitch e Osc N Pitch continuam em passos da EDO.
+  - **Rate dos LFOs:** a matriz multiplica a velocidade do LFO pela razão entre o valor modulado e o valor do knob, então vale também com Sync. Só no modo **Retrigger** (LFO por voz); no modo Free a fase é comum a todas as vozes e a modulação do rate não age.
+  - **Align modulado** acima de 0 com a nota soando liga o motor híbrido (mesma regra do RF21).
+  - **Envelopes:** a voz troca o `juce::ADSR` por um envelope próprio (`src/Envelope.h`) com as mesmas contas (igual bit a bit com tempos fixos: sets antigos soam iguais), que aceita mudar os tempos a qualquer momento. No release, a velocidade usa o nível do início do release (o `juce::ADSR` usava o sustain, o que deformava a curva). Tempos recalculados a cada 32 amostras, com a matriz.
+  - **Interface:** anéis de modulação (RF14) e ponto animado (RF20) nos knobs Detune, Blend, Width, Align, Volume, LFO Rate e nos tempos dos dois envelopes; o menu de destinos da lista de slots é agrupado (filtro, volume, Align, cada oscilador, LFOs, envelopes).
 
 ## Modelo de afinação
 
@@ -420,6 +428,7 @@ São seis etapas curtas, e cada uma termina com algo que você pode tocar ou tes
 | 28. Tipos de filtro e roteamento | `MultiFilter` (LP, HP, BP, Notch, 12/24 dB) com testes, crossfade na troca, osciladores no filtro com rampa, interface e gráfico (RF24) | Set antigo soa igual (LP 12 dB); HP 24 dB tira o grave de uma serra; trocar o tipo com a nota soando não estala; Osc 2 Sine fora do filtro com o cutoff fechado continua soando inteiro; pluginval nível 5 |
 | 29. Presets | `PresetLogic.h` (lógica pura: nomes de arquivo, lista e navegação, grupos de parâmetros) com testes; salvar/carregar no processador com Keep tuning; barra de presets no cabeçalho, painéis Save As e Delete; preset Init de fábrica (RF25) | Salvar um som, mudar tudo, carregar e voltar igual; com Keep tuning em 19 EDO, carregar o Init mantém 19 EDO; desligando, volta a 12; ◀ ▶ percorrem a lista; o `*` aparece ao girar um knob; reabrir o set mostra o nome; pluginval nível 5 |
 | 30. Macros | Fontes Macro 1–4 no fim da lista, parâmetros `macroN`, suavização na voz, nomes no estado e nos presets, faixa Macros embaixo da janela (RF26); testes | Macro 1 arrastado até o Cutoff abre o filtro ao girar o macro; o anel aparece na cor do macro; renomear e salvar um preset mantém o nome; automação do Live no Macro 1 move o knob e o som; set antigo abre igual |
+| 31. Matriz maior | 32 slots, 20 destinos novos (`ModTargets.h`), envelope próprio (`Envelope.h`) com testes, anéis nos knobs novos, lista com rolagem (RF27) | LFO 1 no Detune do Osc 1 faz o unison "respirar"; Macro 1 no Amp Release alonga as notas soltas; Velocity no Amp Attack deixa notas fracas mais lentas; set antigo soa igual; pluginval nível 5 |
 
 Uma sugestão de ritmo: as etapas 1 e 2 cabem numa primeira noite, e a etapa 3 é o marco que prova a ideia.
 

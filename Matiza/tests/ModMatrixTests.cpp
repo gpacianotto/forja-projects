@@ -1,6 +1,10 @@
 // Testes da matriz de modulação (RF10).
 // Nomes de TEST_CASE sem acento: o ctest no Windows não os encontra se tiverem.
 #include "ModMatrix.h"
+#include "ModTargets.h"
+
+#include <set>
+#include <string>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -111,8 +115,42 @@ TEST_CASE ("Matriz: listas fechadas nao mudam de ordem")
     CHECK (numSources == 15);
     CHECK (index (Dest::pitch) == 3);
     CHECK (index (Dest::osc3Fine) == 12);
-    CHECK (numDests == 17);
-    CHECK (numUsableDests == 13);
+    CHECK (index (Dest::reserved4) == 16);
+    CHECK (index (Dest::osc1Detune) == 17); // RF27: destinos novos no fim, depois das reservadas
+    CHECK (index (Dest::modEnvRelease) == 36);
+    CHECK (numDests == 37);
+}
+
+TEST_CASE ("Matriz: 32 slots e destinos novos do RF27")
+{
+    CHECK (numSlots == 32);
+    CHECK (oscDetuneDest (0) == Dest::osc1Detune);
+    CHECK (oscBlendDest (1) == Dest::osc2Blend);
+    CHECK (oscWidthDest (2) == Dest::osc3Width);
+    CHECK (lfoRateDest (2) == Dest::lfo3Rate);
+
+    // A interface mostra todos os destinos, menos None e as vagas reservadas, sem repetir.
+    CHECK (usableDests.size() == numDests - 1 - 4);
+    for (std::size_t d = 1; d < numDests; ++d)
+    {
+        const auto dest = static_cast<Dest> (d);
+        int count = 0;
+        for (const auto usable : usableDests)
+            count += usable == dest ? 1 : 0;
+        CHECK (count == (isReserved (dest) ? 0 : 1));
+    }
+}
+
+TEST_CASE ("Matriz: os 32 slots se somam no mesmo destino")
+{
+    Slots slots {};
+    for (auto& slot : slots)
+        slot = { Source::velocity, Dest::volume, 0.01f };
+    SourceValues sources {};
+    sources[index (Source::velocity)] = 1.0f;
+    DestOffsets offsets {};
+    computeOffsets (slots, sources, offsets);
+    CHECK_THAT (offsets[index (Dest::volume)], Catch::Matchers::WithinAbs (0.32, 1.0e-5));
 }
 
 TEST_CASE ("Matriz: macros sao fontes utilizaveis, unipolares, e as reservadas ficam escondidas")
@@ -142,4 +180,24 @@ TEST_CASE ("Matriz: macro empurra o destino como uma fonte de 0 a 1")
     DestOffsets offsets {};
     computeOffsets (slots, sources, offsets);
     CHECK (offsets[index (Dest::cutoff)] == 0.8f * 0.5f);
+}
+
+TEST_CASE ("Matriz: todo destino da interface tem um parametro, menos os de altura")
+{
+    std::set<std::string> ids;
+    for (const auto dest : usableDests)
+    {
+        const char* id = ModTargets::paramID (dest);
+        if (ModTargets::isPitch (dest))
+        {
+            CHECK (id == nullptr);
+            continue;
+        }
+        REQUIRE (id != nullptr);
+        CHECK (ids.insert (id).second); // nenhum parâmetro em dois destinos
+    }
+    CHECK (std::string (ModTargets::paramID (Dest::volume)) == "gain");
+    CHECK (std::string (ModTargets::paramID (oscBlendDest (2))) == "osc3Blend");
+    CHECK (std::string (ModTargets::paramID (lfoRateDest (0))) == "lfo1Rate");
+    CHECK (ModTargets::paramID (Dest::reserved1) == nullptr);
 }

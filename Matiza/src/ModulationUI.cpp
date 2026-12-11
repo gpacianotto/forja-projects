@@ -453,8 +453,9 @@ struct ModSlotList::Row final : public juce::Component
         source.addItem (ModMatrix::sourceNames[0], 1); // None
         for (const auto usable : ModMatrix::usableSources)
             source.addItem (ModMatrix::sourceNames[ModMatrix::index (usable)], static_cast<int> (ModMatrix::index (usable)) + 1);
-        for (std::size_t i = 0; i < ModMatrix::numUsableDests; ++i)
-            dest.addItem (ModMatrix::destNames[i], static_cast<int> (i) + 1);
+        dest.addItem (ModMatrix::destNames[0], 1); // None
+        for (const auto usable : ModMatrix::usableDests)
+            dest.addItem (ModMatrix::destNames[ModMatrix::index (usable)], static_cast<int> (ModMatrix::index (usable)) + 1);
 
         addAndMakeVisible (source);
         addAndMakeVisible (arrow);
@@ -522,8 +523,13 @@ ModSlotList::ModSlotList (juce::AudioProcessorValueTreeState& apvts, ModulationM
     for (std::size_t i = 0; i < rows.size(); ++i)
     {
         rows[i] = std::make_unique<Row> (apvts, model, i, *barLookAndFeel);
-        addAndMakeVisible (*rows[i]);
+        rowsContent.addAndMakeVisible (*rows[i]);
     }
+
+    viewport.setViewedComponent (&rowsContent, false); // false: o Viewport não apaga o conteúdo
+    viewport.setScrollBarsShown (true, false);         // só rolagem vertical
+    viewport.setScrollBarThickness (8);
+    addAndMakeVisible (viewport);
 }
 
 ModSlotList::~ModSlotList() = default;
@@ -542,7 +548,15 @@ void ModSlotList::resized()
     destHeader.setBounds (header.removeFromLeft (columnWidth));
     amountHeader.setBounds (header);
 
-    const int rowHeight = area.getHeight() / static_cast<int> (rows.size());
+    // RF27: linhas de altura fixa numa área com rolagem; a barra de rolagem fica à direita.
+    viewport.setBounds (area);
+    const int contentWidth = area.getWidth() - viewport.getScrollBarThickness() - 2;
+    rowsContent.setSize (contentWidth, rowHeight * static_cast<int> (rows.size()));
+
+    int y = 0;
     for (auto& row : rows)
-        row->setBounds (area.removeFromTop (rowHeight));
+    {
+        row->setBounds (0, y, contentWidth, rowHeight);
+        y += rowHeight;
+    }
 }

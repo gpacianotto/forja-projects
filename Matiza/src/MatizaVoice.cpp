@@ -59,6 +59,8 @@ void MatizaVoice::prepare (double sampleRate, int maxBlockSize)
 
     // Interpolação da modulação: anda até o novo valor em exatamente um intervalo de recálculo.
     cutoffModRatio.reset (modUpdateInterval);
+    volumeModRatio.reset (modUpdateInterval); // RF27
+    volumeModRatio.setCurrentAndTargetValue (1.0f);
     cutoffModRatio.setCurrentAndTargetValue (1.0f);
 
     for (auto& levelMod : oscLevelMods)
@@ -101,15 +103,22 @@ float MatizaVoice::processFilter (int channel, float input) noexcept
     return output + oldWeight * (fadingFilter.process (channel, input) - output);
 }
 
-void MatizaVoice::setEnvelopeParameters (juce::ADSR& envelope, const juce::ADSR::Parameters& p)
+void MatizaVoice::setEnvelopeParameters (Envelope& envelope, const Envelope::Parameters& p)
 {
-    // Só repassa ao ADSR quando algo mudou: juce::ADSR::setParameters recalcula a velocidade
-    // do release a partir do sustain, o que, chamado a cada bloco durante um release,
-    // deformava a curva (e com sustain = 0 cortava a nota de uma vez, com estalo).
-    const auto& current = envelope.getParameters();
-    if (p.attack != current.attack || p.decay != current.decay
-        || p.sustain != current.sustain || p.release != current.release)
+    // Só repassa quando algo mudou (economiza as divisões). O Envelope aceita mudanças a
+    // qualquer momento, inclusive no release (RF27).
+    if (! (p == envelope.getParameters()))
         envelope.setParameters (p);
+}
+
+float MatizaVoice::modulated (Dest dest, float knobValue) const noexcept
+{
+    const float offset = modOffsets[ModMatrix::index (dest)];
+    if (offset == 0.0f)
+        return knobValue; // sem modulação: valor exato do knob
+
+    const auto& range = ranges.of (dest);
+    return range.convertFrom0to1 (ModMatrix::applyNormalized (range.convertTo0to1 (knobValue), offset));
 }
 
 void MatizaVoice::setParameters (const VoiceParameters& params)
@@ -147,8 +156,6 @@ void MatizaVoice::setParameters (const VoiceParameters& params)
 
     updateUnisonLayouts();
 
-    setEnvelopeParameters (adsr, params.adsr);
-    setEnvelopeParameters (modEnv, params.modEnv);
 
     for (size_t k = 0; k < lfos.size(); ++k)
     {
@@ -251,6 +258,7 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
         oscLevels[o].setCurrentAndTargetValue (oscLevels[o].getTargetValue());
         oscLevelMods[o].setCurrentAndTargetValue (oscLevelMods[o].getTargetValue());
     }
+    volumeModRatio.setCurrentAndTargetValue (volumeModRatio.getTargetValue()); // RF27
 
     // Nota nova começa com o filtro "limpo" e já no cutoff atual, sem deslizar.
     filter.reset();
@@ -359,24 +367,47 @@ void MatizaVoice::updateModulation()
     ModMatrix::computeOffsets (parameters.modSlots, sources, modOffsets);
 
     // 3. Filtro: soma na posição normalizada do knob e converte de volta para Hz / Q.
-    auto modulate = [this] (const juce::NormalisableRange<float>& range, float base, Dest dest)
-    {
-        const float offset = modOffsets[ModMatrix::index (dest)];
-        if (offset == 0.0f)
-            return base; // sem modulação: valor exato do knob
-
-        return range.convertFrom0to1 (ModMatrix::applyNormalized (range.convertTo0to1 (base), offset));
-    };
-
     // Cutoff = valor do knob (suavizado em 20 ms) × razão da modulação (interpolada em 32 amostras).
     const float baseCutoff = clampCutoff (parameters.cutoffHz);
-    const float modulatedCutoff = clampCutoff (modulate (ranges.cutoff, parameters.cutoffHz, Dest::cutoff));
+    const float modulatedCutoff = clampCutoff (modulated (Dest::cutoff, parameters.cutoffHz));
     cutoffSmoothed.setTargetValue (baseCutoff);
     cutoffModRatio.setTargetValue (modulatedCutoff / baseCutoff);
-    filterResonance = modulate (ranges.resonance, parameters.resonance, Dest::resonance);
+    filterResonance = modulated (Dest::resonance, parameters.resonance);
     updateFilterCoefficients();
 
-    // 4. Osciladores (volume, altura e fine).
+    // 4. Envelopes (RF27): tempos em ms na faixa dos knobs; o Envelope aceita mudar no meio.
+    auto modulatedTimes = [this] (Envelope::Parameters p, Dest attack, Dest decay, Dest release)
+    {
+        p.attack  = modulated (attack,  p.attack  * 1000.0f) / 1000.0f;
+        p.decay   = modulated (decay,   p.decay   * 1000.0f) / 1000.0f;
+        p.release = modulated (release, p.release * 1000.0f) / 1000.0f;
+        return p;
+    };
+    setEnvelopeParameters (adsr, modulatedTimes (parameters.adsr, Dest::ampAttack, Dest::ampDecay, Dest::ampRelease));
+    setEnvelopeParameters (modEnv, modulatedTimes (parameters.modEnv, Dest::modEnvAttack, Dest::modEnvDecay, Dest::modEnvRelease));
+
+    // 5. Volume da voz (RF27): o knob Volume é aplicado no fim pelo processador; a voz só
+    // multiplica a diferença que a matriz pede, em dB.
+    const float modulatedDb = modulated (Dest::volume, parameters.volumeDb);
+    volumeModRatio.setTargetValue (juce::Decibels::decibelsToGain (modulatedDb - parameters.volumeDb, -1000.0f));
+
+    // 6. Rate dos LFOs (RF27): razão sobre o valor do knob, para valer também com Sync.
+    // No modo Free a fase é comum a todas as vozes (vem do processador): a matriz não age.
+    for (size_t k = 0; k < lfoRateRatios.size(); ++k)
+    {
+        const auto& lfo = parameters.lfos[k];
+        lfoRateRatios[k] = lfo.retrigger && lfo.knobHz > 0.0f
+                             ? static_cast<double> (modulated (ModMatrix::lfoRateDest (k), lfo.knobHz) / lfo.knobHz)
+                             : 1.0;
+    }
+
+    // 7. Align (RF21/RF27). Modulado acima de 0 com a nota soando liga o motor híbrido.
+    modulatedAlign = modulated (Dest::align, parameters.harmonicAlign * 100.0f) / 100.0f;
+    if (isVoiceActive() && ! hybrid && modulatedAlign > 0.0f)
+        setHybrid (true);
+
+    // 8. Unison (detune, blend e width com a matriz) e osciladores (volume, altura e fine).
+    updateUnisonLayouts();
     if (isVoiceActive())
         updateFrequencies();
 }
@@ -386,10 +417,12 @@ void MatizaVoice::updateUnisonLayouts()
     // Desvio, volume e pan de cada cópia (RF12). Blend e Width vêm suavizados.
     for (size_t o = 0; o < unisonLayouts.size(); ++o)
     {
+        // RF27: a matriz soma na posição normalizada de cada knob (Blend e Width em %).
         const auto& osc = parameters.oscillators[o];
-        unisonLayouts[o] = Unison::computeLayout (osc.unison, osc.detuneCents,
-                                                  blendSmoothed[o].getCurrentValue(),
-                                                  widthSmoothed[o].getCurrentValue());
+        unisonLayouts[o] = Unison::computeLayout (osc.unison,
+                                                  modulated (ModMatrix::oscDetuneDest (o), osc.detuneCents),
+                                                  modulated (ModMatrix::oscBlendDest (o), blendSmoothed[o].getCurrentValue() * 100.0f) / 100.0f,
+                                                  modulated (ModMatrix::oscWidthDest (o), widthSmoothed[o].getCurrentValue() * 100.0f) / 100.0f);
     }
 }
 
@@ -429,7 +462,7 @@ void MatizaVoice::updateAlignedRatios (size_t osc)
     // também fica de fora (em escalas de oitava, alinhar uma oitava acima dá as mesmas razões).
     const auto& t = pitchTuning();
     const int steps = parameters.oscillators[osc].steps;
-    const AlignKey key { currentMidiNote + steps, parameters.harmonicAlign, t.getRevision(), t.followsMaster() };
+    const AlignKey key { currentMidiNote + steps, modulatedAlign, t.getRevision(), t.followsMaster() };
 
     if (key == alignKeys[osc])
         return;
@@ -439,7 +472,7 @@ void MatizaVoice::updateAlignedRatios (size_t osc)
     const double note = currentMidiNote;
     const double base = t.centsFromBase (note, 0.0, steps);
     alignedRatios[osc] = AlignedSpectrum::align ([&] (int k) { return t.centsFromBase (note, 0.0, steps + k) - base; },
-                                                 parameters.harmonicAlign);
+                                                 modulatedAlign);
 }
 
 void MatizaVoice::updateFrequencies (bool includePartials)
@@ -559,8 +592,7 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
                 widthSmoothed[o].skip (modUpdateInterval);
             }
 
-            updateUnisonLayouts();
-            updateModulation(); // inclui updateFrequencies
+            updateModulation(); // inclui updateUnisonLayouts e updateFrequencies
 
             if (hybrid)
                 for (size_t o = 0; o < partialBanks.size(); ++o)
@@ -577,7 +609,7 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
             setFilterCutoff (clampCutoff (cutoffSmoothed.getNextValue() * cutoffModRatio.getNextValue()));
 
         for (size_t k = 0; k < lfos.size(); ++k)
-            lfos[k].advance (lfoIncrements[k]);
+            lfos[k].advance (lfoIncrements[k] * lfoRateRatios[k]); // RF27: rate modulado
 
         // RF24: o que passa pelo filtro (wet) e o que vai direto ao envelope (dry).
         float wetLeft = 0.0f, wetRight = 0.0f, dryLeft = 0.0f, dryRight = 0.0f;
@@ -628,7 +660,7 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
         if (filterFadeLeft > 0)
             --filterFadeLeft;
         lastEnvelopeLevel = adsr.getNextSample();
-        const float gain  = lastEnvelopeLevel * level;
+        const float gain  = lastEnvelopeLevel * level * volumeModRatio.getNextValue(); // RF27
         ++samplesInStage;
 
         // Somar, não sobrescrever: as outras vozes escrevem no mesmo buffer.

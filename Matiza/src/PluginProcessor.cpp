@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "ModTargets.h"
 #include "PluginEditor.h"
 #include "MatizaSound.h"
 #include "MatizaVoice.h"
@@ -69,8 +70,9 @@ PluginProcessor::PluginProcessor()
     modEnvReleaseParam = apvts.getRawParameterValue (ParamIDs::modEnvRelease);
 
     // A matriz soma na posição normalizada do knob; as vozes usam as mesmas faixas dos parâmetros.
-    modRanges.cutoff    = apvts.getParameterRange (ParamIDs::cutoff);
-    modRanges.resonance = apvts.getParameterRange (ParamIDs::reso);
+    for (std::size_t d = 0; d < ModMatrix::numDests; ++d)
+        if (const char* id = ModTargets::paramID (static_cast<ModMatrix::Dest> (d))) // RF27
+            modRanges.ranges[d] = apvts.getParameterRange (id);
 
     // O Synthesiser vira dono dos ponteiros (como um "new" cujo delete fica a cargo dele).
     for (int i = 0; i < numVoices; ++i)
@@ -410,6 +412,7 @@ void PluginProcessor::updateVoices()
         auto& lfo = params.lfos[k];
         lfo.shape     = static_cast<LfoShape> (static_cast<int> (lfoParams[k].shape->load()));
         lfo.rateHz    = lfoRatesHz[k]; // calculado em updateLfoClock
+        lfo.knobHz    = lfoParams[k].rate->load(); // RF27
         lfo.retrigger = lfoParams[k].trigger->load() > 0.5f;
     }
 
@@ -438,6 +441,7 @@ void PluginProcessor::updateVoices()
     params.adsr.release = releaseParam->load() / 1000.0f;
     params.cutoffHz     = cutoffParam->load();
     params.resonance    = resoParam->load();
+    params.volumeDb     = gainParam->load(); // RF27
     params.filterType   = static_cast<MultiFilter::Type>  (static_cast<int> (filterTypeParam->load()));
     params.filterSlope  = static_cast<MultiFilter::Slope> (static_cast<int> (filterSlopeParam->load()));
 

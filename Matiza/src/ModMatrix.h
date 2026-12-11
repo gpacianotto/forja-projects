@@ -12,7 +12,7 @@
 //     deslocamento[destino] = soma de (valor da fonte × quantidade) dos slots daquele destino
 namespace ModMatrix
 {
-    inline constexpr std::size_t numSlots = 8;
+    inline constexpr std::size_t numSlots = 32; // RF27 (eram 8)
 
     // ATENÇÃO: a ordem é o valor salvo nos sets do Ableton. Nunca reordenar nem remover.
     // Fontes novas ocupam as vagas reservadas ou entram no FIM da lista: como a fonte de um
@@ -40,7 +40,8 @@ namespace ModMatrix
 
     inline constexpr std::size_t numMacros = 4;
 
-    // Mesma regra: ordem fixa para sempre; destinos novos só nas vagas reservadas.
+    // Mesma regra: ordem fixa para sempre. Destinos novos ocupam as vagas reservadas ou entram
+    // no FIM (o destino de um slot não é automatizável: o set guarda só o índice).
     enum class Dest
     {
         none = 0,
@@ -51,6 +52,15 @@ namespace ModMatrix
         osc2Level, osc2Pitch, osc2Fine,
         osc3Level, osc3Pitch, osc3Fine,
         reserved1, reserved2, reserved3, reserved4,
+        // RF27: qualquer knob de som como destino.
+        osc1Detune, osc1Blend, osc1Width,
+        osc2Detune, osc2Blend, osc2Width,
+        osc3Detune, osc3Blend, osc3Width,
+        align,      // harmônicos alinhados (RF21)
+        volume,     // volume da voz (knob Volume)
+        lfo1Rate, lfo2Rate, lfo3Rate,
+        ampAttack, ampDecay, ampRelease,
+        modEnvAttack, modEnvDecay, modEnvRelease,
         count
     };
 
@@ -69,7 +79,14 @@ namespace ModMatrix
         "Osc 1 Level", "Osc 1 Pitch", "Osc 1 Fine",
         "Osc 2 Level", "Osc 2 Pitch", "Osc 2 Fine",
         "Osc 3 Level", "Osc 3 Pitch", "Osc 3 Fine",
-        "Reserved 1", "Reserved 2", "Reserved 3", "Reserved 4"
+        "Reserved 1", "Reserved 2", "Reserved 3", "Reserved 4",
+        "Osc 1 Detune", "Osc 1 Blend", "Osc 1 Width",
+        "Osc 2 Detune", "Osc 2 Blend", "Osc 2 Width",
+        "Osc 3 Detune", "Osc 3 Blend", "Osc 3 Width",
+        "Align", "Volume",
+        "LFO 1 Rate", "LFO 2 Rate", "LFO 3 Rate",
+        "Amp Attack", "Amp Decay", "Amp Release",
+        "Mod Env Attack", "Mod Env Decay", "Mod Env Release"
     };
 
     // Fontes que a interface mostra, na ordem dos menus e das cores (as reservadas ficam
@@ -99,8 +116,21 @@ namespace ModMatrix
     // Fonte do macro m (0..3).
     constexpr Source macroSource (std::size_t m) { return static_cast<Source> (static_cast<int> (Source::macro1) + static_cast<int> (m)); }
 
-    // Quantos destinos a interface mostra (os reservados ficam escondidos; estão no fim).
-    inline constexpr std::size_t numUsableDests   = static_cast<std::size_t> (Dest::reserved1);
+    // Destinos que a interface mostra, na ordem do menu (agrupados; os reservados ficam
+    // escondidos). None não entra.
+    inline constexpr std::array<Dest, 32> usableDests {
+        Dest::cutoff, Dest::resonance, Dest::pitch, Dest::volume, Dest::align,
+        Dest::osc1Level, Dest::osc1Pitch, Dest::osc1Fine, Dest::osc1Detune, Dest::osc1Blend, Dest::osc1Width,
+        Dest::osc2Level, Dest::osc2Pitch, Dest::osc2Fine, Dest::osc2Detune, Dest::osc2Blend, Dest::osc2Width,
+        Dest::osc3Level, Dest::osc3Pitch, Dest::osc3Fine, Dest::osc3Detune, Dest::osc3Blend, Dest::osc3Width,
+        Dest::lfo1Rate, Dest::lfo2Rate, Dest::lfo3Rate,
+        Dest::ampAttack, Dest::ampDecay, Dest::ampRelease,
+        Dest::modEnvAttack, Dest::modEnvDecay, Dest::modEnvRelease };
+
+    constexpr bool isReserved (Dest dest)
+    {
+        return dest == Dest::reserved1 || dest == Dest::reserved2 || dest == Dest::reserved3 || dest == Dest::reserved4;
+    }
 
     // No destino Pitch (e no Pitch de cada oscilador), quantidade 100 % = 24 passos da EDO.
     inline constexpr double pitchStepsAtFull = 24.0;
@@ -109,6 +139,10 @@ namespace ModMatrix
     constexpr Dest oscLevelDest (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Level) + 3 * static_cast<int> (oscIndex)); }
     constexpr Dest oscPitchDest (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Pitch) + 3 * static_cast<int> (oscIndex)); }
     constexpr Dest oscFineDest  (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Fine)  + 3 * static_cast<int> (oscIndex)); }
+    constexpr Dest oscDetuneDest (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Detune) + 3 * static_cast<int> (oscIndex)); }
+    constexpr Dest oscBlendDest  (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Blend)  + 3 * static_cast<int> (oscIndex)); }
+    constexpr Dest oscWidthDest  (std::size_t oscIndex) { return static_cast<Dest> (static_cast<int> (Dest::osc1Width)  + 3 * static_cast<int> (oscIndex)); }
+    constexpr Dest lfoRateDest   (std::size_t lfoIndex) { return static_cast<Dest> (static_cast<int> (Dest::lfo1Rate)   + static_cast<int> (lfoIndex)); }
 
     // Fontes bipolares vão de -1 a +1 (oscilam em volta do valor do knob);
     // as unipolares vão de 0 a 1 (só empurram para um lado).

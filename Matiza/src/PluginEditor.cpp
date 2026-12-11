@@ -221,9 +221,12 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
         unison.setDisplay (std::make_unique<UnisonGraph> (apvts, i, [this] { return currentScaleLines(); }),
                            0.5f, ParameterGroup::DisplayPlacement::left);
         unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscUnison[i], "Unison"));
-        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscDetune[i], "Detune"));
-        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscBlend[i],  "Blend"));
-        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscWidth[i],  "Width"));
+        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscDetune[i], "Detune"))
+            .enableModulation (modulationModel, ModMatrix::oscDetuneDest (i)); // RF27
+        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscBlend[i],  "Blend"))
+            .enableModulation (modulationModel, ModMatrix::oscBlendDest (i));
+        unison.add (std::make_unique<Knob> (apvts, ParamIDs::oscWidth[i],  "Width"))
+            .enableModulation (modulationModel, ModMatrix::oscWidthDest (i));
 
         // Uma sub-aba por oscilador: o oscilador em cima, o unison embaixo (que cresce com a janela).
         oscillatorPages[i].addRow ({ &group }, 1, 170);
@@ -243,10 +246,12 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     voiceGroup.add (std::make_unique<Toggle> (apvts, ParamIDs::legato,    "Legato"));
     voiceGroup.add (std::make_unique<Knob>   (apvts, ParamIDs::glide,     "Glide"));
 
-    outputGroup.add (std::make_unique<Knob> (apvts, ParamIDs::gain, "Volume"));
+    outputGroup.add (std::make_unique<Knob> (apvts, ParamIDs::gain, "Volume"))
+        .enableModulation (modulationModel, ModMatrix::Dest::volume); // RF27
 
     // Envelope de volume e de modulação em abas internas, cada um com gráfico e 4 knobs.
-    envelopeGroup.add (std::make_unique<EnvelopeTabs> (apvts, processor.envelopeDisplay, processor.modEnvDisplay));
+    envelopeGroup.add (std::make_unique<EnvelopeTabs> (apvts, processor.envelopeDisplay, processor.modEnvDisplay))
+        .enableModulation (modulationModel); // RF27
     envelopeGroup.setLayoutWeight (4); // ocupa a largura de 4 knobs, como antes
 
     filterGroup.add (std::make_unique<Knob> (apvts, ParamIDs::cutoff, "Cutoff"))
@@ -261,7 +266,7 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     ampFilterPage.addRow ({ &voiceGroup, &outputGroup });
     ampFilterPage.addRow ({ &envelopeGroup, &filterGroup }, 2); // linha com gráficos: o dobro da altura
 
-    // --- Aba Matrix (RF10) --- só os 8 slots (o Mod Env fica nas abas do Envelope).
+    // --- Aba Matrix (RF10) --- só os 32 slots (RF27) (o Mod Env fica nas abas do Envelope).
     slotsGroup.add (std::make_unique<ModSlotList> (apvts, modulationModel));
     matrixPage.addRow ({ &slotsGroup });
     matrixPage.setMaxRowHeight (360); // linhas dos slots sem esticar demais em janelas altas
@@ -273,7 +278,9 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
         auto& controls = lfoSyncControls[k];
 
         group.add (std::make_unique<Choice> (apvts, ParamIDs::lfoShape[k], "Shape"));
-        controls.rate = &group.add (std::make_unique<Knob> (apvts, ParamIDs::lfoRate[k], "Rate"));
+        auto& rateKnob = group.add (std::make_unique<Knob> (apvts, ParamIDs::lfoRate[k], "Rate"));
+        rateKnob.enableModulation (modulationModel, ModMatrix::lfoRateDest (k)); // RF27 (só no Retrigger)
+        controls.rate = &rateKnob;
         group.add (std::make_unique<Toggle> (apvts, ParamIDs::lfoSync[k], "Sync"));
         controls.division = &group.add (std::make_unique<Choice> (apvts, ParamIDs::lfoDivision[k], "Division"));
         group.add (std::make_unique<Choice> (apvts, ParamIDs::lfoTrigger[k], "Trigger"));
@@ -317,7 +324,8 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
     // então o Lock não trava o knob.
     harmonicsGroup.setDisplay (std::make_unique<HarmonicsGraph> ([this] { return harmonicsSnapshot(); }),
                                0.85f, ParameterGroup::DisplayPlacement::left);
-    harmonicsGroup.add (std::make_unique<Knob> (apvts, ParamIDs::harmonicAlign, "Align"));
+    harmonicsGroup.add (std::make_unique<Knob> (apvts, ParamIDs::harmonicAlign, "Align"))
+        .enableModulation (modulationModel, ModMatrix::Dest::align); // RF27
 
     // Steps e Harmonic Align em sub-abas, cada um com a largura toda (decidido em 16/11/2026:
     // lado a lado, o gráfico dos steps ficava espremido). Os knobs da afinação ficam em cima,

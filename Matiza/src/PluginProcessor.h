@@ -233,7 +233,7 @@ private:
     // guardam uma referência para ele.
     TuningEngine tuning;
     GlobalModState globalMod; // mod wheel e aftertouch de canal (RF10)
-    ModRanges modRanges;      // faixas do cutoff e da ressonância, para a matriz
+    ModRanges modRanges;      // faixa do parâmetro de cada destino da matriz (RF27)
 
     MatizaSynthesiser synth { tuning, globalMod }; // distribui as notas MIDI entre as vozes (RF4, RF7)
 

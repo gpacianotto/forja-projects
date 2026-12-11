@@ -7,6 +7,7 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include "AlignedSpectrum.h"
+#include "Envelope.h"
 #include "Glide.h"
 #include "GraphMath.h"
 #include "Lfo.h"
@@ -53,6 +54,7 @@ struct LfoParameters
 {
     LfoShape shape     = LfoShape::sine;
     double   rateHz    = 2.0;
+    float    knobHz    = 2.0f; // valor do knob Rate (RF27: a matriz modula em volta dele)
     bool     retrigger = true; // false = Free (fase comum a todas as vozes)
 };
 
@@ -61,8 +63,9 @@ struct LfoParameters
 struct VoiceParameters
 {
     std::array<OscillatorParameters, ParamIDs::numOscillators> oscillators {};
-    juce::ADSR::Parameters adsr    { 0.005f, 0.2f, 0.8f, 0.3f }; // em segundos
-    juce::ADSR::Parameters modEnv  { 0.005f, 0.3f, 0.0f, 0.3f }; // envelope de modulação (RF10)
+    Envelope::Parameters adsr    { 0.005f, 0.2f, 0.8f, 0.3f }; // em segundos
+    Envelope::Parameters modEnv  { 0.005f, 0.3f, 0.0f, 0.3f }; // envelope de modulação (RF10)
+    float volumeDb     = -12.0f; // knob Volume: a voz só aplica a parte da matriz (RF27)
     float cutoffHz     = 8000.0f;
     float resonance    = 0.7f;
     MultiFilter::Type  filterType  = MultiFilter::Type::lowpass; // RF24
@@ -81,13 +84,15 @@ struct VoiceParameters
     std::array<const float*, ParamIDs::numLfos> lfoCustomTables {};
 };
 
-// Faixas normalizadas dos destinos com escala não linear. A matriz soma em valores
-// normalizados (0 a 1), como a posição do knob; estas faixas convertem de/para Hz e Q.
-// O processador preenche uma vez no construtor; as vozes só leem.
+// Faixa do parâmetro de cada destino da matriz (RF27, ver ModTargets.h). A matriz soma em
+// valores normalizados (0 a 1), como a posição do knob; estas faixas convertem de/para a
+// unidade do parâmetro (Hz, Q, ms, %...). O processador preenche uma vez no construtor; as
+// vozes só leem.
 struct ModRanges
 {
-    juce::NormalisableRange<float> cutoff;
-    juce::NormalisableRange<float> resonance;
+    std::array<juce::NormalisableRange<float>, ModMatrix::numDests> ranges {};
+
+    const juce::NormalisableRange<float>& of (ModMatrix::Dest dest) const noexcept { return ranges[ModMatrix::index (dest)]; }
 };
 
 // Fontes de modulação globais (não dependem da nota). Escritas pelo MatizaSynthesiser ao
@@ -185,7 +190,11 @@ private:
     void setFilterCutoff (float hz);
     void updateFilterCoefficients();
     float processFilter (int channel, float input) noexcept;
-    static void setEnvelopeParameters (juce::ADSR& envelope, const juce::ADSR::Parameters& newParams);
+    static void setEnvelopeParameters (Envelope& envelope, const Envelope::Parameters& newParams);
+
+    // Valor do parâmetro do destino com a matriz aplicada (na posição normalizada do knob).
+    // Sem modulação devolve exatamente o valor do knob.
+    float modulated (ModMatrix::Dest dest, float knobValue) const noexcept;
 
     const TuningEngine& tuning;
     const GlobalModState& globalMod;
@@ -260,8 +269,19 @@ private:
     // Parte de cada oscilador que passa pelo filtro (RF24): 1 = filtrado, 0 = direto.
     // Anda em 20 ms ao ligar ou desligar o botão, sem estalo.
     std::array<juce::SmoothedValue<float>, ParamIDs::numOscillators> filterSends;
-    juce::ADSR adsr;
-    juce::ADSR modEnv; // envelope de modulação: não toca som, só alimenta a matriz
+    // Envelope próprio (RF27), com as contas do juce::ADSR e tempos moduláveis.
+    Envelope adsr;
+    Envelope modEnv; // envelope de modulação: não toca som, só alimenta a matriz
+
+    // RF27: Align com a matriz aplicada (0..1); a voz usa este no lugar de parameters.harmonicAlign.
+    float modulatedAlign = 0.0f;
+
+    // RF27: parte da matriz no volume da voz (razão de ganho, 1 = sem modulação), interpolada
+    // entre recálculos (32 amostras), como o volume dos osciladores.
+    juce::SmoothedValue<float> volumeModRatio;
+
+    // RF27: quanto a matriz acelera cada LFO (1 = rate do knob). Só no modo Retrigger.
+    std::array<double, ParamIDs::numLfos> lfoRateRatios { 1.0, 1.0, 1.0 };
 
     // Suaviza o cutoff (20 ms) para não estalar ao girar o knob, automatizar ou modular.
     // Multiplicativo: anda em proporção (oitavas), como o ouvido percebe frequência.

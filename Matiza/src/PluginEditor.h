@@ -60,7 +60,7 @@ private:
 // Interface própria do Matiza, organizada em abas (RF8):
 //   Oscillators  — os 3 osciladores (RF6), um por sub-aba, com o unison embaixo (RF12, RF19)
 //   Amp & Filter — modo de vozes (RF7), volume, envelopes (Amp Env / Mod Env) e filtro
-//   Matrix       — os 8 slots da matriz de modulação (RF10)
+//   Matrix       — os 32 slots da matriz de modulação (RF10)
 //   LFOs         — os 3 LFOs (RF11)
 //   Tuning       — afinação, com trava contra mudanças acidentais
 //

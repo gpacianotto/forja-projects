@@ -14,6 +14,15 @@ public:
 
     void resized() override;
 
+    // RF27: Attack, Decay e Release viram destinos da matriz (o Sustain não).
+    void enableModulation (ModulationModel& model, ModMatrix::Dest attackDest, ModMatrix::Dest decayDest,
+                           ModMatrix::Dest releaseDest)
+    {
+        attack.enableModulation (model, attackDest);
+        decay.enableModulation (model, decayDest);
+        release.enableModulation (model, releaseDest);
+    }
+
 private:
     EnvelopeGraph graph;
     Knob attack, decay, sustain, release;
@@ -30,6 +39,13 @@ public:
                   const PluginProcessor::EnvelopeDisplay& modDisplay);
 
     void resized() override;
+
+    // RF27: anéis de modulação nos tempos dos dois envelopes.
+    void enableModulation (ModulationModel& model)
+    {
+        ampPanel.enableModulation (model, ModMatrix::Dest::ampAttack, ModMatrix::Dest::ampDecay, ModMatrix::Dest::ampRelease);
+        modPanel.enableModulation (model, ModMatrix::Dest::modEnvAttack, ModMatrix::Dest::modEnvDecay, ModMatrix::Dest::modEnvRelease);
+    }
 
     // O tema (LookAndFeel) só é conhecido depois que o componente entra na janela; estes dois
     // avisos chegam nesse momento e quando o tema muda, e recolorem as abas.

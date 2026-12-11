@@ -119,7 +119,7 @@ void Knob::showContextMenu()
         menu.addSectionHeader ("Modulation");
 
         if (slots.isEmpty())
-            menu.addItem (juce::PopupMenu::Item ("Drag a source from the header onto this knob").setEnabled (false));
+            menu.addItem (juce::PopupMenu::Item ("Drag a source (header or Macros) onto this knob").setEnabled (false));
 
         for (int slotIndex : slots)
         {
@@ -287,11 +287,11 @@ void Knob::itemDropped (const SourceDetails& details)
     const auto source = ModulationModel::parseDragDescription (details.description);
     if (modulationModel->addLink (source, modDest) < 0)
     {
-        // Os 8 slots estão ocupados.
+        // Os 32 slots estão ocupados (RF27).
         juce::AlertWindow::showAsync (juce::MessageBoxOptions()
                                           .withIconType (juce::MessageBoxIconType::WarningIcon)
                                           .withTitle ("Modulation matrix full")
-                                          .withMessage ("All 8 slots are in use. Delete a slot in the Matrix tab first.")
+                                          .withMessage ("All 32 slots are in use. Delete a slot in the Matrix tab first.")
                                           .withButton ("OK")
                                           .withAssociatedComponent (this),
                                       nullptr);

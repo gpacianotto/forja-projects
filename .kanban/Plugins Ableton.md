@@ -255,17 +255,6 @@ kanban-plugin: board
 	- Salvar o wavetable no estado/preset (tamanho!) [a definir] embutir os dados ou guardar o caminho.
 	
 	#Matiza
-- [ ] # Feat: matriz maior e qualquer knob como destino
-	
-	Hoje: 8 slots e 12 destinos (Cutoff, Resonance, Pitch, Level/Pitch/Fine por oscilador) com só 4 vagas reservadas. Unison, Detune, Blend, Width, Align, LFO Rate, envelopes, Glide etc. não podem ser modulados. No Serum e no Vital, tudo pode.
-	
-	- Ampliar a lista de destinos: como `modNDest` não é automatizável, acrescentar opções no fim da lista não quebra sets (o estado guarda o índice). Conferir isso com um teste antes.
-	- [a definir] Mais slots (16? 32?) ou slots dinâmicos.
-	- Arrastar uma fonte até qualquer knob (RF10/RF14) passa a funcionar em todos os knobs.
-	- Custo: cada destino novo precisa ser lido por voz a cada 32 amostras; medir CPU.
-	- **Macros (RF26):** foram feitos só com os destinos atuais (decidido em 11/12/2026). Ao ampliar os destinos, revisar os macros: alcance dos novos destinos, nomes dos macros na lista de slots e no menu dos anéis, e se faltam slots para macros + LFOs.
-	
-	#Matiza
 - [ ] # Interface: desfazer/refazer
 	
 	Ctrl+Z / Ctrl+Y na janela do plugin, como no Serum e no Vital. O Live não desfaz mudanças feitas dentro da interface do plugin de forma confiável.
@@ -304,6 +293,32 @@ kanban-plugin: board
 
 
 ## Em Revisão
+
+- [ ] # Feat: matriz maior e qualquer knob como destino
+	
+	Hoje: 8 slots e 12 destinos (Cutoff, Resonance, Pitch, Level/Pitch/Fine por oscilador) com só 4 vagas reservadas. Unison, Detune, Blend, Width, Align, LFO Rate, envelopes, Glide etc. não podem ser modulados. No Serum e no Vital, tudo pode.
+	
+	- Ampliar a lista de destinos: como `modNDest` não é automatizável, acrescentar opções no fim da lista não quebra sets (o estado guarda o índice). Conferir isso com um teste antes.
+	- [a definir] Mais slots (16? 32?) ou slots dinâmicos.
+	- Arrastar uma fonte até qualquer knob (RF10/RF14) passa a funcionar em todos os knobs.
+	- Custo: cada destino novo precisa ser lido por voz a cada 32 amostras; medir CPU.
+	- **Macros (RF26):** foram feitos só com os destinos atuais (decidido em 11/12/2026). Ao ampliar os destinos, revisar os macros: alcance dos novos destinos, nomes dos macros na lista de slots e no menu dos anéis, e se faltam slots para macros + LFOs.
+	
+	
+	**Decidido (11/12/2026)** — ver RF27 e a etapa 31 no Spec
+	- **32 slots** (lista com rolagem).
+	- 20 destinos novos: Detune/Blend/Width dos 3 osciladores, Align, Volume, Rate dos 3 LFOs (só no Retrigger), Attack/Decay/Release do Amp Env e do Mod Env.
+	- Envelope próprio (`Envelope.h`) no lugar do `juce::ADSR`, igual bit a bit com tempos fixos e seguro para mudar no release.
+	
+	**Etapas**
+	- [x] RF27 no Spec (e etapa 31 no plano)
+	- [x] `Envelope.h` + 4 testes; destinos novos, 32 slots e `ModTargets.h` + 4 testes na matriz; 198 testes passando
+	- [x] Voz: todos os destinos aplicados (unison, Align, Volume, LFO Rate, tempos dos envelopes)
+	- [x] Interface: anéis nos knobs novos, menu de destinos agrupado, lista de 32 slots com rolagem
+	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
+	- [ ] Teste no Ableton (incluindo o medidor de CPU do Live com vários slots ativos)
+	
+	#Matiza
 
 
 ## Concluído

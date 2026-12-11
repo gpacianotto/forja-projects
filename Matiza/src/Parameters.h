@@ -60,11 +60,15 @@ namespace ParamIDs
     // Saída
     inline constexpr auto gain = "gain";
 
-    // Matriz de modulação (RF10): 8 slots. Índice 0..7 = slot 1..8.
-    inline constexpr std::size_t numModSlots = 8;
-    inline constexpr std::array<const char*, numModSlots> modSource { "mod1Source", "mod2Source", "mod3Source", "mod4Source", "mod5Source", "mod6Source", "mod7Source", "mod8Source" };
-    inline constexpr std::array<const char*, numModSlots> modDest   { "mod1Dest", "mod2Dest", "mod3Dest", "mod4Dest", "mod5Dest", "mod6Dest", "mod7Dest", "mod8Dest" };
-    inline constexpr std::array<const char*, numModSlots> modAmount { "mod1Amount", "mod2Amount", "mod3Amount", "mod4Amount", "mod5Amount", "mod6Amount", "mod7Amount", "mod8Amount" };
+    // Matriz de modulação (RF10): 32 slots desde o RF27 (eram 8). Índice 0..31 = slot 1..32.
+    // Os slots 9 a 32 são parâmetros novos: sets antigos os abrem vazios (padrão None).
+    inline constexpr std::size_t numModSlots = 32;
+    inline constexpr std::array<const char*, numModSlots> modSource {
+        "mod1Source", "mod2Source", "mod3Source", "mod4Source", "mod5Source", "mod6Source", "mod7Source", "mod8Source", "mod9Source", "mod10Source", "mod11Source", "mod12Source", "mod13Source", "mod14Source", "mod15Source", "mod16Source", "mod17Source", "mod18Source", "mod19Source", "mod20Source", "mod21Source", "mod22Source", "mod23Source", "mod24Source", "mod25Source", "mod26Source", "mod27Source", "mod28Source", "mod29Source", "mod30Source", "mod31Source", "mod32Source" };
+    inline constexpr std::array<const char*, numModSlots> modDest {
+        "mod1Dest", "mod2Dest", "mod3Dest", "mod4Dest", "mod5Dest", "mod6Dest", "mod7Dest", "mod8Dest", "mod9Dest", "mod10Dest", "mod11Dest", "mod12Dest", "mod13Dest", "mod14Dest", "mod15Dest", "mod16Dest", "mod17Dest", "mod18Dest", "mod19Dest", "mod20Dest", "mod21Dest", "mod22Dest", "mod23Dest", "mod24Dest", "mod25Dest", "mod26Dest", "mod27Dest", "mod28Dest", "mod29Dest", "mod30Dest", "mod31Dest", "mod32Dest" };
+    inline constexpr std::array<const char*, numModSlots> modAmount {
+        "mod1Amount", "mod2Amount", "mod3Amount", "mod4Amount", "mod5Amount", "mod6Amount", "mod7Amount", "mod8Amount", "mod9Amount", "mod10Amount", "mod11Amount", "mod12Amount", "mod13Amount", "mod14Amount", "mod15Amount", "mod16Amount", "mod17Amount", "mod18Amount", "mod19Amount", "mod20Amount", "mod21Amount", "mod22Amount", "mod23Amount", "mod24Amount", "mod25Amount", "mod26Amount", "mod27Amount", "mod28Amount", "mod29Amount", "mod30Amount", "mod31Amount", "mod32Amount" };
 
     // LFOs (RF11). Índice 0..2 = LFO 1..3.
     inline constexpr std::size_t numLfos = 3;
