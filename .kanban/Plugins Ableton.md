@@ -171,6 +171,140 @@ kanban-plugin: board
 	- [ ] Teste no Ableton: kick → Volume (ducking), kick → Cutoff, kick → Align (RF21), sem sinal no sidechain, set antigo abrindo igual
 	
 	#Matiza
+- [ ] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
+	
+	Prioridade alta (análise de concorrentes, 11/12/2026). Quem compra um synth abre a lista de presets antes de girar um knob; Serum, Vital e Pigments têm navegador com categorias. É o item 5 do roadmap do Spec.
+	
+	**Proposta**
+	- Navegador no cabeçalho: nome do preset, setas anterior/próximo, lista por categoria (Bass, Lead, Pad, Pluck, Keys, FX…), busca.
+	- Salvar/Salvar como em arquivo na pasta do usuário (`Documents\Forja Instruments\Matiza\Presets`); o arquivo guarda o estado completo (parâmetros, formas desenhadas, afinação desenhada).
+	- Banco de fábrica embutido no plugin; as demos dos produtores parceiros viram presets.
+	- [a definir] O preset carrega a afinação (EDO, tabela) ou mantém a atual? Talvez um cadeado "manter afinação".
+	- [a definir] Tags, favoritos, autor.
+	- Trocar de preset nunca muda IDs de parâmetro; preset de versão antiga abre igual (mesma regra dos sets).
+	
+	#Matiza
+- [ ] # Feat: macros (4 a 8 knobs de controle)
+	
+	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
+	
+	- Macros são parâmetros automatizáveis (`macro1`…) e fontes novas da matriz (ocupam vagas Reserved ou ampliam a lista de fontes).
+	- Nome editável de cada macro, salvo no preset.
+	- Depende de "Feat: matriz maior e qualquer knob como destino" para ficar útil de verdade. [a definir] ordem entre os dois cards.
+	
+	#Matiza
+- [ ] # DSP: efeitos embutidos (drive, chorus, delay, reverb, EQ)
+	
+	Prioridade alta. Serum, Vital e Pigments têm uma rack de efeitos; sem efeitos o patch cru soa pequeno na comparação lado a lado.
+	
+	**Proposta inicial**
+	- Aba **FX** com cadeia de ordem fixa: Drive → Chorus → Delay (sync com o tempo do Live) → Reverb → EQ, cada um com liga/desliga e Mix.
+	- Depois da soma das vozes (global, não por voz): custo baixo de CPU.
+	- Parâmetros automatizáveis e destinos da matriz [a definir] quais.
+	- [a definir] Reverb próprio ou `juce::dsp::Reverb` (Freeverb, soa datado); oversampling no Drive.
+	- Delay e reverb com tamanho de buffer alocado em `prepareToPlay`.
+	
+	> Tentar: reordenar os efeitos arrastando, como no Serum (depois da v1).
+	
+	#Matiza
+- [ ] # Feat: polifonia configurável (até 16 ou 32 vozes)
+	
+	Hoje são 8 vozes fixas (`PluginProcessor::numVoices`): pads com release longo roubam vozes e cortam notas. Concorrentes vão a 16–32.
+	
+	- Parâmetro **Voices** (1 a [a definir] 16 ou 32), padrão 8 (sets antigos iguais); vozes alocadas no máximo em `prepareToPlay`, só as primeiras N tocam.
+	- Medir CPU com unison 8 × 3 osciladores × 32 vozes, com e sem Align (RF21); [a definir] limite quando o Align está ligado.
+	- Gráficos que listam vozes (steps, envelope) precisam aceitar mais vozes.
+	
+	#Matiza
+- [ ] # Feat: importar afinações Scala (.scl/.kbm)
+	
+	Diferencial no nicho microtonal: o formato padrão da comunidade; Surge, Vital e Pigments importam. Item 3 do roadmap do Spec.
+	
+	- Botão **Import .scl** (e .kbm opcional) na aba Tuning; a escala vira uma afinação desenhada (`TuningTable` do RF17), aparecendo no gráfico dos steps.
+	- [a definir] Escalas cujo período não é a oitava (ex.: Bohlen-Pierce, 3:1) — a `TuningTable` hoje fixa a oitava em 1200 ¢.
+	- [a definir] Escalas com mais de 72 notas (limite da EDO).
+	- Exportar .scl da afinação desenhada (já anotado como "Tentar" no card do RF17).
+	- Testes com arquivos reais do arquivo Scala (Huygens-Fokker) em `Matiza/tests/tunings/`.
+	
+	#Matiza
+- [ ] # Feat: MPE (pitch bend, pressão e slide por nota)
+	
+	Quem toca microtonal costuma usar controladores MPE (Linnstrument, Seaboard, Exquis); o Live 12 suporta MPE em plugins.
+	
+	- Ativar MPE no plugin (`juce::MPESynthesiser` ou tratar canais por nota no `MatizaSynthesiser`) [a definir].
+	- Pitch bend por nota respeitando a afinação (bend em steps, RF17/RF18).
+	- Fontes novas na matriz: **Slide** (CC74) e **Pressure** por nota (o Aftertouch poli já existe).
+	- Conferir interação com o modo Mono (RF7) e com o MTS-ESP (RF18).
+	- Testar com o MPE do Live (Expression) e um controlador real.
+	
+	#Matiza
+- [ ] # DSP: osciladores de ruído e sub
+	
+	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
+	
+	- **Noise:** nível, cor (branco → rosa, filtro simples), [a definir] estéreo; passa pelo filtro (entra nos botões 1 2 3 do RF24 como "N").
+	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
+	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
+	
+	#Matiza
+- [ ] # DSP: drive e modelo ladder no filtro
+	
+	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
+	
+	- Knob **Drive** antes do filtro (saturação suave, tanh) com compensação de volume; [a definir] oversampling 2×.
+	- Modelo **Ladder** (estilo Moog, 24 dB, ressonância que "engole" o grave) como opção ao state variable, nova entrada na lista `filterType` ou parâmetro `filterModel` [a definir] (listas fechadas: só acrescentar no fim).
+	- Drive como destino da matriz.
+	- Medir CPU por voz (8 vozes × filtro).
+	
+	#Matiza
+- [ ] # DSP: warp e FM entre osciladores (FM, sync, ring mod, bend)
+	
+	É o que dá ao Serum e ao Vital os sons agressivos de bass e lead. Exemplos: FM do Osc 1 a partir do Osc 2, hard sync, ring mod, bend/mirror da fase.
+	
+	- Menu **Warp** por oscilador (None, Sync, Bend, Mirror, FM from Osc N, Ring from Osc N) + knob Warp Amount (destino da matriz).
+	- Cuidado com aliasing (sync e FM geram harmônicos acima de Nyquist): [a definir] oversampling ou limite de quantidade.
+	- Interação com o Align (RF21) e com o No Fund (RF22): [a definir] warp desliga o motor híbrido?
+	- Começar com um estudo curto de CPU e aliasing, como o do wavetable.
+	
+	#Matiza
+- [ ] # DSP: wavetable etapa C (.wav do Serum + Position)
+	
+	Etapa C do [[Estudo — Wavetable nos osciladores]]. Usuários de Serum e Vital têm bibliotecas inteiras de wavetables em .wav; o RF21 já previa o Position interpolando receitas.
+	
+	- Importar .wav de wavetable (quadros de 2048 amostras, convenção do Serum) por oscilador; mipmaps montados fora da thread de áudio, entrega pelo buffer triplo (RF15).
+	- Knob **Position** (destino da matriz) que interpola entre quadros.
+	- Align (RF21): receita por quadro, interpolada pelo Position.
+	- Salvar o wavetable no estado/preset (tamanho!) [a definir] embutir os dados ou guardar o caminho.
+	
+	#Matiza
+- [ ] # Feat: matriz maior e qualquer knob como destino
+	
+	Hoje: 8 slots e 12 destinos (Cutoff, Resonance, Pitch, Level/Pitch/Fine por oscilador) com só 4 vagas reservadas. Unison, Detune, Blend, Width, Align, LFO Rate, envelopes, Glide etc. não podem ser modulados. No Serum e no Vital, tudo pode.
+	
+	- Ampliar a lista de destinos: como `modNDest` não é automatizável, acrescentar opções no fim da lista não quebra sets (o estado guarda o índice). Conferir isso com um teste antes.
+	- [a definir] Mais slots (16? 32?) ou slots dinâmicos.
+	- Arrastar uma fonte até qualquer knob (RF10/RF14) passa a funcionar em todos os knobs.
+	- Custo: cada destino novo precisa ser lido por voz a cada 32 amostras; medir CPU.
+	
+	#Matiza
+- [ ] # Interface: desfazer/refazer
+	
+	Ctrl+Z / Ctrl+Y na janela do plugin, como no Serum e no Vital. O Live não desfaz mudanças feitas dentro da interface do plugin de forma confiável.
+	
+	- `juce::UndoManager` ligado ao APVTS; agrupar um arrasto de knob numa transação só.
+	- Incluir formas desenhadas (RF15) e afinação desenhada (RF17) [a definir].
+	- Botões de desfazer/refazer no cabeçalho, além dos atalhos.
+	
+	#Matiza
+- [ ] # Feat: mais envelopes de modulação e curvas
+	
+	Hoje há 1 Mod Env. Serum tem 4 envelopes e Vital 6, com curva ajustável em cada trecho.
+	
+	- Mod Env 2 e 3 como fontes novas da matriz (vagas Reserved ou lista ampliada).
+	- Curva (exponencial ↔ linear ↔ logarítmica) no attack, decay e release, arrastando o desenho do envelope (RF9).
+	- [a definir] Envelope de volume também com curva; sets antigos com a curva atual como padrão.
+	
+	#Matiza
 
 
 ## Em Andamento
