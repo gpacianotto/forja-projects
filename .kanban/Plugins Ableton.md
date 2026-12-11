@@ -305,7 +305,10 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # Feat: macros (4 a 8 knobs de controle)
+
+## Concluído
+
+- [x] # Feat: macros (4 a 8 knobs de controle)
 	
 	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
 	
@@ -324,12 +327,9 @@ kanban-plugin: board
 	- [x] Parâmetros `macro1..4`, suavização de 20 ms na voz, nomes (`macroNName`) no estado e nos presets
 	- [x] Faixa Macros (`MacroStrip.h`: knob sem caixa de valor, nome com duplo clique, alça na cor do macro); janela 840 × 650 (conferido no Standalone)
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
-	- [ ] Teste no Ableton
+	- [x] Teste no Ableton (testado pelo Guilherme em 11/12/2026)
 	
 	#Matiza
-
-
-## Concluído
 
 - [x] # Feat: sistema de presets (navegador, salvar/carregar, banco de fábrica)
 	
