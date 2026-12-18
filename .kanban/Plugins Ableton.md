@@ -272,7 +272,11 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # DSP: osciladores de ruído e sub
+
+
+## Concluído
+
+- [x] # DSP: osciladores de ruído e sub
 	
 	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
 	
@@ -291,13 +295,9 @@ kanban-plugin: board
 	- [x] Voz: sub e ruído, rampas, filtro e matriz
 	- [x] Interface: sub-aba Sub & Noise e botões S N
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (18/12/2026)
-	- [ ] Teste no Ableton
+	- [x] Teste no Ableton (testado pelo Guilherme em 18/12/2026)
 	
 	#Matiza
-
-
-## Concluído
-
 - [x] # DSP: harmônicos alinhados à escala (RF21)
 	
 	Implementar o estudo aprovado em 15/11/2026 ([[Estudo — Harmônicos alinhados à escala]]): knob **Align** global (`harmonicAlign`, 0–100 %, padrão 0 %) e motor híbrido (24 senoides alinhadas + wavetable do resto). Ver RF21 e as etapas 22 a 25 no Spec.
