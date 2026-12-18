@@ -294,7 +294,11 @@ kanban-plugin: board
 
 ## Em Revisão
 
-- [ ] # Feat: matriz maior e qualquer knob como destino
+
+
+## Concluído
+
+- [x] # Feat: matriz maior e qualquer knob como destino
 	
 	Hoje: 8 slots e 12 destinos (Cutoff, Resonance, Pitch, Level/Pitch/Fine por oscilador) com só 4 vagas reservadas. Unison, Detune, Blend, Width, Align, LFO Rate, envelopes, Glide etc. não podem ser modulados. No Serum e no Vital, tudo pode.
 	
@@ -316,13 +320,9 @@ kanban-plugin: board
 	- [x] Voz: todos os destinos aplicados (unison, Align, Volume, LFO Rate, tempos dos envelopes)
 	- [x] Interface: anéis nos knobs novos, menu de destinos agrupado, lista de 32 slots com rolagem
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (11/12/2026)
-	- [ ] Teste no Ableton (incluindo o medidor de CPU do Live com vários slots ativos)
+	- [x] Teste no Ableton (incluindo o medidor de CPU do Live com vários slots ativos) (testado pelo Guilherme em 18/12/2026)
 	
 	#Matiza
-
-
-## Concluído
-
 - [x] # Feat: macros (4 a 8 knobs de controle)
 	
 	Prioridade alta, junto com os presets. Knobs Macro 1–8 viram fontes da matriz: um macro move vários parâmetros ao mesmo tempo, como no Serum e no Vital. No Live aparecem bem no rack e no Push.
