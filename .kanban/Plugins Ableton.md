@@ -281,6 +281,7 @@ kanban-plugin: board
 	- [x] Parâmetro, destino da matriz e voz
 	- [x] Interface: knob Drive, inclinação apagada no Ladder, gráfico
 	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release); CPU (`bench/filter-drive`): Drive + Ladder em 8 vozes ≈ 4 % de um núcleo (18/12/2026)
+	- [x] Drive visível no gráfico do filtro: a curva sobe com o ganho do Drive, com "Drive +x dB" (pedido do Guilherme, 18/12/2026)
 	- [ ] Teste no Ableton
 	
 	#Matiza

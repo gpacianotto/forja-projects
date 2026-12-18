@@ -1,4 +1,5 @@
 #include "Graphs.h"
+#include "Drive.h"
 #include "GraphMath.h"
 #include "Oscillator.h"
 #include "Palette.h"
@@ -73,8 +74,10 @@ FilterGraph::FilterGraph (juce::AudioProcessorValueTreeState& apvts, const Modul
     resoParam   = apvts.getRawParameterValue (ParamIDs::reso);
     typeParam   = apvts.getRawParameterValue (ParamIDs::filterType);
     slopeParam  = apvts.getRawParameterValue (ParamIDs::filterSlope);
+    driveParam  = apvts.getRawParameterValue (ParamIDs::filterDrive);
     cutoffRange = apvts.getParameterRange (ParamIDs::cutoff);
     resoRange   = apvts.getParameterRange (ParamIDs::reso);
+    driveRange  = apvts.getParameterRange (ParamIDs::filterDrive);
     startTimerHz (refreshHz);
 }
 
@@ -90,12 +93,13 @@ FilterGraph::Values FilterGraph::modulatedValues() const
     };
 
     return { modulate (cutoffRange, cutoffParam->load(), modulation.read (ModMatrix::Dest::cutoff)),
-             modulate (resoRange,   resoParam->load(),   modulation.read (ModMatrix::Dest::resonance)) };
+             modulate (resoRange,   resoParam->load(),   modulation.read (ModMatrix::Dest::resonance)),
+             modulate (driveRange,  driveParam->load(),  modulation.read (ModMatrix::Dest::filterDrive)) };
 }
 
 void FilterGraph::timerCallback()
 {
-    if (cutoffParam->load() != drawnCutoff || resoParam->load() != drawnReso
+    if (cutoffParam->load() != drawnCutoff || resoParam->load() != drawnReso || driveParam->load() != drawnDrive
         || typeParam->load() != drawnType || slopeParam->load() != drawnSlope
         || ! (modulatedValues() == drawnModulated))
         repaint();
@@ -105,10 +109,12 @@ void FilterGraph::paint (juce::Graphics& g)
 {
     drawnCutoff    = cutoffParam->load();
     drawnReso      = resoParam->load();
+    drawnDrive     = driveParam->load();
     drawnType      = typeParam->load();
     drawnSlope     = slopeParam->load();
     drawnModulated = modulatedValues();
-    const bool modulated = drawnModulated.cutoff != drawnCutoff || drawnModulated.reso != drawnReso;
+    const bool modulated = drawnModulated.cutoff != drawnCutoff || drawnModulated.reso != drawnReso
+                        || drawnModulated.drive != drawnDrive;
 
     const auto area = drawGraphBackground (g, *this);
 
@@ -137,13 +143,15 @@ void FilterGraph::paint (juce::Graphics& g)
     const auto type  = static_cast<MultiFilter::Type>  (static_cast<int> (drawnType));
     const auto slope = static_cast<MultiFilter::Slope> (static_cast<int> (drawnSlope));
 
-    auto makeCurve = [&area, type, slope] (float cutoff, float reso)
+    // RF29: o Drive (em %) sobe a curva inteira pelo ganho que ele dá a um sinal fraco.
+    auto makeCurve = [&area, type, slope] (float cutoff, float reso, float drivePercent)
     {
+        const double driveDb = Drive::smallSignalGainDb (drivePercent / 100.0);
         juce::Path path;
         bool firstPoint = true;
         for (float x = area.getX(); x <= area.getRight(); x += 2.0f)
         {
-            const double db = GraphMath::filterMagnitudeDb (type, slope, xToHz (x, area), cutoff, reso);
+            const double db = GraphMath::filterMagnitudeDb (type, slope, xToHz (x, area), cutoff, reso) + driveDb;
             const float y = dbToY (db, area);
 
             if (firstPoint)
@@ -160,10 +168,10 @@ void FilterGraph::paint (juce::Graphics& g)
     if (modulated)
     {
         g.setColour (curveColour (*this).withAlpha (0.3f));
-        g.strokePath (makeCurve (drawnCutoff, drawnReso), juce::PathStrokeType (1.5f));
+        g.strokePath (makeCurve (drawnCutoff, drawnReso, drawnDrive), juce::PathStrokeType (1.5f));
     }
 
-    const juce::Path curve = makeCurve (drawnModulated.cutoff, drawnModulated.reso);
+    const juce::Path curve = makeCurve (drawnModulated.cutoff, drawnModulated.reso, drawnModulated.drive);
 
     // Preenchimento translúcido embaixo da curva.
     juce::Path fill (curve);
@@ -175,6 +183,16 @@ void FilterGraph::paint (juce::Graphics& g)
 
     g.setColour (curveColour (*this));
     g.strokePath (curve, juce::PathStrokeType (2.0f));
+
+    // RF29: quanto o Drive está subindo o sinal, no canto de cima.
+    const double driveDb = Drive::smallSignalGainDb (drawnModulated.drive / 100.0);
+    if (driveDb > 0.05)
+    {
+        g.setColour (gridTextColour (*this));
+        g.setFont (juce::FontOptions (11.0f));
+        g.drawText ("Drive +" + juce::String (driveDb, 1) + " dB",
+                    area.reduced (4.0f, 2.0f).removeFromTop (14.0f), juce::Justification::topRight);
+    }
 }
 
 // ----------------------------------------------------------------------------- OscillatorGraph

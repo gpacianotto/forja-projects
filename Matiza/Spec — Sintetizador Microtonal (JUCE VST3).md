@@ -286,6 +286,7 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Sem estalo** ao trocar de/para Ladder: o mesmo crossfade de 20 ms do RF24.
   - **Matriz:** destino **Drive** no fim da lista; Cutoff e Resonance valem também no Ladder.
   - **Interface:** knob Drive no grupo Filter, depois de Cutoff e Resonance, com anel de modulação (RF14) e ponto animado (RF20); o gráfico desenha a curva do Ladder (modelo analógico, sem a saturação).
+  - **Drive no gráfico** (pedido em 18/12/2026, como no Serum): a curva do filtro sobe pelo ganho que o Drive dá a um sinal fraco, 20·log10(g / tanh(g)) (0 dB em 0 %, ~+14 dB em 100 %), e o canto de cima mostra "Drive +x dB". Vale também com o Drive modulado pela matriz (curva animada, RF20). Acima do topo do gráfico (+24 dB) a curva fica no limite.
 
 ## Modelo de afinação
 

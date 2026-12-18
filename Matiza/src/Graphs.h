@@ -30,19 +30,20 @@ private:
     void timerCallback() override;
 
     // Valores modulados agora (iguais aos dos knobs sem modulação ou sem nota).
-    struct Values { float cutoff = 0.0f; float reso = 0.0f; bool operator== (const Values&) const = default; };
+    struct Values { float cutoff = 0.0f; float reso = 0.0f; float drive = 0.0f; bool operator== (const Values&) const = default; };
     Values modulatedValues() const;
 
     std::atomic<float>* cutoffParam = nullptr;
     std::atomic<float>* resoParam   = nullptr;
     std::atomic<float>* typeParam   = nullptr; // RF24
     std::atomic<float>* slopeParam  = nullptr; // RF24
-    juce::NormalisableRange<float> cutoffRange, resoRange; // as mesmas faixas que a voz usa
+    std::atomic<float>* driveParam  = nullptr; // RF29: o Drive sobe a curva
+    juce::NormalisableRange<float> cutoffRange, resoRange, driveRange; // as mesmas faixas que a voz usa
     const ModulationDisplay& modulation;
 
-    float drawnCutoff = -1.0f, drawnReso = -1.0f; // valores dos knobs no último desenho
+    float drawnCutoff = -1.0f, drawnReso = -1.0f, drawnDrive = -1.0f; // valores dos knobs no último desenho
     float drawnType = -1.0f, drawnSlope = -1.0f;  // tipo e inclinação no último desenho
-    Values drawnModulated { -1.0f, -1.0f };       // valores modulados no último desenho
+    Values drawnModulated { -1.0f, -1.0f, -1.0f }; // valores modulados no último desenho
 };
 
 // Um ciclo da forma de onda de um oscilador (card "gráfico das ondas dos osciladores").

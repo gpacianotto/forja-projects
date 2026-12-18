@@ -104,3 +104,12 @@ TEST_CASE ("Drive: canais independentes e reset")
     drive.reset();
     CHECK_THAT (drive.process (0, 0.0f), WithinAbs (0.0, 1.0e-6));
 }
+
+TEST_CASE ("Drive: ganho mostrado no grafico do filtro")
+{
+    CHECK (Drive::smallSignalGainDb (0.0) == 0.0);
+    const double full = 20.0 * std::log10 (Drive::maxGain / std::tanh (static_cast<double> (Drive::maxGain)));
+    CHECK_THAT (Drive::smallSignalGainDb (1.0), WithinAbs (full, 1.0e-9)); // ~ +14 dB
+    CHECK (Drive::smallSignalGainDb (0.3) > Drive::smallSignalGainDb (0.1)); // sobe com o knob
+    CHECK (Drive::smallSignalGainDb (0.6) < Drive::smallSignalGainDb (0.9));
+}

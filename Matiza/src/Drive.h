@@ -32,6 +32,17 @@ public:
 
     bool isActive() const noexcept { return gain > minGain; }
 
+    // Quanto o Drive sobe um sinal fraco, em dB (para o gráfico do filtro): g / tanh(g).
+    // 0 % = 0 dB; 100 % ≈ +14 dB. Sinais fortes sobem menos (saturam), mas é o sinal fraco que
+    // mostra o "quanto de drive" de forma honesta, como o Serum faz ao subir a curva.
+    static double smallSignalGainDb (double drive) noexcept
+    {
+        const double g = maxGain * drive;
+        if (g <= minGain)
+            return 0.0;
+        return 20.0 * std::log10 (g / std::tanh (g));
+    }
+
     void reset() noexcept { previous.fill (0.0f); }
 
     // Uma amostra de um canal. Com o Drive em 0 devolve a entrada exata (sets antigos iguais).
