@@ -6,6 +6,142 @@ kanban-plugin: board
 
 ## Backlog
 
+- [ ] # DSP: osciladores de ruído e sub
+	
+	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
+	
+	- **Noise:** nível, cor (branco → rosa, filtro simples), [a definir] estéreo; passa pelo filtro (entra nos botões 1 2 3 do RF24 como "N").
+	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
+	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
+	
+	#Matiza
+- [ ] # DSP: drive e modelo ladder no filtro
+	
+	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
+	
+	- Knob **Drive** antes do filtro (saturação suave, tanh) com compensação de volume; [a definir] oversampling 2×.
+	- Modelo **Ladder** (estilo Moog, 24 dB, ressonância que "engole" o grave) como opção ao state variable, nova entrada na lista `filterType` ou parâmetro `filterModel` [a definir] (listas fechadas: só acrescentar no fim).
+	- Drive como destino da matriz.
+	- Medir CPU por voz (8 vozes × filtro).
+	
+	#Matiza
+- [ ] # Interface: desfazer/refazer
+	
+	Ctrl+Z / Ctrl+Y na janela do plugin, como no Serum e no Vital. O Live não desfaz mudanças feitas dentro da interface do plugin de forma confiável.
+	
+	- `juce::UndoManager` ligado ao APVTS; agrupar um arrasto de knob numa transação só.
+	- Incluir formas desenhadas (RF15) e afinação desenhada (RF17) [a definir].
+	- Botões de desfazer/refazer no cabeçalho, além dos atalhos.
+	
+	#Matiza
+- [ ] # Feat: mais envelopes de modulação e curvas
+	
+	Hoje há 1 Mod Env. Serum tem 4 envelopes e Vital 6, com curva ajustável em cada trecho.
+	
+	- Mod Env 2 e 3 como fontes novas da matriz (vagas Reserved ou lista ampliada).
+	- Curva (exponencial ↔ linear ↔ logarítmica) no attack, decay e release, arrastando o desenho do envelope (RF9).
+	- [a definir] Envelope de volume também com curva; sets antigos com a curva atual como padrão.
+	
+	#Matiza
+- [ ] # Feat: polifonia configurável (até 16 ou 32 vozes)
+	
+	Hoje são 8 vozes fixas (`PluginProcessor::numVoices`): pads com release longo roubam vozes e cortam notas. Concorrentes vão a 16–32.
+	
+	- Parâmetro **Voices** (1 a [a definir] 16 ou 32), padrão 8 (sets antigos iguais); vozes alocadas no máximo em `prepareToPlay`, só as primeiras N tocam.
+	- Medir CPU com unison 8 × 3 osciladores × 32 vozes, com e sem Align (RF21); [a definir] limite quando o Align está ligado.
+	- Gráficos que listam vozes (steps, envelope) precisam aceitar mais vozes.
+	
+	#Matiza
+- [ ] # DSP: warp e FM entre osciladores (FM, sync, ring mod, bend)
+	
+	É o que dá ao Serum e ao Vital os sons agressivos de bass e lead. Exemplos: FM do Osc 1 a partir do Osc 2, hard sync, ring mod, bend/mirror da fase.
+	
+	- Menu **Warp** por oscilador (None, Sync, Bend, Mirror, FM from Osc N, Ring from Osc N) + knob Warp Amount (destino da matriz).
+	- Cuidado com aliasing (sync e FM geram harmônicos acima de Nyquist): [a definir] oversampling ou limite de quantidade.
+	- Interação com o Align (RF21) e com o No Fund (RF22): [a definir] warp desliga o motor híbrido?
+	- Começar com um estudo curto de CPU e aliasing, como o do wavetable.
+	
+	#Matiza
+- [ ] # DSP: efeitos embutidos (drive, chorus, delay, reverb, EQ)
+	
+	Prioridade alta. Serum, Vital e Pigments têm uma rack de efeitos; sem efeitos o patch cru soa pequeno na comparação lado a lado.
+	
+	**Proposta inicial**
+	- Aba **FX** com cadeia de ordem fixa: Drive → Chorus → Delay (sync com o tempo do Live) → Reverb → EQ, cada um com liga/desliga e Mix.
+	- Depois da soma das vozes (global, não por voz): custo baixo de CPU.
+	- Parâmetros automatizáveis e destinos da matriz [a definir] quais.
+	- [a definir] Reverb próprio ou `juce::dsp::Reverb` (Freeverb, soa datado); oversampling no Drive.
+	- Delay e reverb com tamanho de buffer alocado em `prepareToPlay`.
+	
+	> Tentar: reordenar os efeitos arrastando, como no Serum (depois da v1).
+	
+	#Matiza
+- [ ] # DSP: wavetable etapa C (.wav do Serum + Position)
+	
+	Etapa C do [[Estudo — Wavetable nos osciladores]]. Usuários de Serum e Vital têm bibliotecas inteiras de wavetables em .wav; o RF21 já previa o Position interpolando receitas.
+	
+	- Importar .wav de wavetable (quadros de 2048 amostras, convenção do Serum) por oscilador; mipmaps montados fora da thread de áudio, entrega pelo buffer triplo (RF15).
+	- Knob **Position** (destino da matriz) que interpola entre quadros.
+	- Align (RF21): receita por quadro, interpolada pelo Position.
+	- Salvar o wavetable no estado/preset (tamanho!) [a definir] embutir os dados ou guardar o caminho.
+	
+	#Matiza
+- [ ] # Feat: sidechain como fonte de modulação (aba Sidechain)
+	
+	Ideia do Guilherme (16/11/2026): o áudio de outra faixa (ex.: o kick) entra no Matiza e, em vez de só abaixar o volume como um compressor sidechain comum, pode modular **qualquer parâmetro** escolhido pelo usuário, com a intensidade que ele quiser.
+	
+	**Mercado:** existe em poucos (ES2/Alchemy do Logic, Current da Minimal Audio, FabFilter Twin 3/Volcano 3 com envelope follower), mas **Serum e Vital não têm**. Diferencial frente aos concorrentes diretos e bem na linha da Forja. Frase possível: "o synth que escuta a sua música".
+	
+	**Proposta**
+	- Entrada de sidechain (barramento de entrada estéreo opcional; hoje o processador só tem saída) → **envelope follower** → nova fonte **Sidechain** (0 a 1) na matriz, ocupando a vaga **Reserved 1** das fontes.
+	- A partir daí funciona como um LFO: arrastar a alça "Sidechain" até qualquer knob, quantidade positiva ou negativa.
+	- Ducking clássico = Sidechain → Volume com quantidade negativa. Hoje não existe destino de volume geral: novo destino **Volume** numa vaga reservada de destino (conferir quais vagas o RF21 já usou).
+	- Fonte global (um sidechain só): mesmo valor para todas as vozes.
+	
+	**Aba Sidechain**
+	- Medidor do sinal de entrada com a curva do follower desenhada por cima (como os gráficos do envelope e do LFO).
+	- Gain, Attack, Release, [a definir] Threshold; [a definir] modo Transiente (só os ataques, como o Volcano).
+	- Alça "Sidechain" para arrastar até os knobs.
+	- Atalho **Duck**: um knob que cria/ajusta o slot Sidechain → Volume (uso nº 1).
+	- Aviso quando não há sinal no sidechain ("conecte uma faixa no Sidechain do dispositivo").
+	
+	**Riscos e pontos em aberto**
+	- **Primeiro passo:** testar como o Ableton expõe a entrada de sidechain num **instrumento** VST3 (em efeitos é comum, em instrumentos o suporte varia por host). Pode mudar o desenho.
+	- Cada ligação usa um dos 8 slots da matriz. [a definir] Reavaliar o limite de slots.
+	- Adicionar barramento de entrada muda o layout de buses do plugin: conferir que sets antigos continuam abrindo e o pluginval.
+	
+	**Etapas**
+	- [ ] Protótipo: barramento de sidechain e teste no Live (instrumento VST3 recebendo o kick de outra faixa)
+	- [ ] RF no Spec
+	- [ ] Envelope follower (Attack/Release/Gain) + testes
+	- [ ] Fonte Sidechain e destino Volume na matriz
+	- [ ] Aba Sidechain: medidor, curva, controles, alça, Duck
+	- [ ] Build Debug/Release sem warnings, testes, pluginval nível 5
+	- [ ] Teste no Ableton: kick → Volume (ducking), kick → Cutoff, kick → Align (RF21), sem sinal no sidechain, set antigo abrindo igual
+	
+	#Matiza
+- [ ] # Feat: MPE (pitch bend, pressão e slide por nota)
+	
+	Quem toca microtonal costuma usar controladores MPE (Linnstrument, Seaboard, Exquis); o Live 12 suporta MPE em plugins.
+	
+	- Ativar MPE no plugin (`juce::MPESynthesiser` ou tratar canais por nota no `MatizaSynthesiser`) [a definir].
+	- Pitch bend por nota respeitando a afinação (bend em steps, RF17/RF18).
+	- Fontes novas na matriz: **Slide** (CC74) e **Pressure** por nota (o Aftertouch poli já existe).
+	- Conferir interação com o modo Mono (RF7) e com o MTS-ESP (RF18).
+	- Testar com o MPE do Live (Expression) e um controlador real.
+	
+	#Matiza
+- [ ] # Feat: importar afinações Scala (.scl/.kbm)
+	
+	Diferencial no nicho microtonal: o formato padrão da comunidade; Surge, Vital e Pigments importam. Item 3 do roadmap do Spec.
+	
+	- Botão **Import .scl** (e .kbm opcional) na aba Tuning; a escala vira uma afinação desenhada (`TuningTable` do RF17), aparecendo no gráfico dos steps.
+	- [a definir] Escalas cujo período não é a oitava (ex.: Bohlen-Pierce, 3:1) — a `TuningTable` hoje fixa a oitava em 1200 ¢.
+	- [a definir] Escalas com mais de 72 notas (limite da EDO).
+	- Exportar .scl da afinação desenhada (já anotado como "Tentar" no card do RF17).
+	- Testes com arquivos reais do arquivo Scala (Huygens-Fokker) em `Matiza/tests/tunings/`.
+	
+	#Matiza
 - [ ] # Feat: licenciamento (Paddle + servidor de licenças)
 	
 	Como o Matiza será vendido e liberado depois da compra. Planejado em 11/11/2026; fluxo da Paddle detalhado em 12/11/2026.
@@ -69,21 +205,6 @@ kanban-plugin: board
 	- [ ] Testes: licença válida, adulterada, de outro produto, vencida (alpha), lista negra; set salvo com licença abre igual sem licença (só com ruído); compra completa no sandbox de ponta a ponta
 	
 	#Matiza
-- [ ] # Produto: kick microtonal (segundo produto da Forja)
-	
-	Sintetizador de kick que segue a afinação microtonal da música (afinação interna igual à do Matiza + MTS-ESP). Nome e branding a definir quando o escopo fechar. Ver [[Plano de produto — Kick microtonal]].
-	
-	**Decidido (12/11/2026)**
-	- Fazer o kick primeiro; bateria completa fica para depois, e só com vozes tonais (toms, percussões, 808 tocável), se houver demanda.
-	- Não criar centralizador de afinação próprio: usar o MTS-ESP (card "Feat: seguir a afinação do MTS-ESP").
-	
-	**Antes de começar**
-	- [ ] Validar a demanda: perguntar aos dois produtores parceiros e numa comunidade microtonal (r/microtonal, Xenharmonic Alliance) como afinam o kick hoje e se comprariam um kick synth que segue a afinação
-	- [ ] Com validação positiva: Spec do produto (escopo, controles de som, formatos, preço)
-	- [ ] Nome e branding (marca Forja Instruments)
-	- [ ] Criar a pasta do projeto (skill `novo-plugin`) e registrar na tabela de projetos do `CLAUDE.md`
-	
-	#Workspace
 - [ ] # Feat: landing page v0 (site da Forja Instruments)
 	
 	> Desde 19/11/2026 o site tem repositório (`forja-site`, pasta `Projetos de Software\Forja Site`) e **quadro próprio** (`.kanban/Forja Site.md` lá). As tarefas do site seguem por lá; este card fica como histórico das decisões.
@@ -137,142 +258,21 @@ kanban-plugin: board
 	- [ ] Pedir aprovação do domínio na Paddle (conta de produção)
 	
 	#Matiza
-- [ ] # Feat: sidechain como fonte de modulação (aba Sidechain)
+- [ ] # Produto: kick microtonal (segundo produto da Forja)
 	
-	Ideia do Guilherme (16/11/2026): o áudio de outra faixa (ex.: o kick) entra no Matiza e, em vez de só abaixar o volume como um compressor sidechain comum, pode modular **qualquer parâmetro** escolhido pelo usuário, com a intensidade que ele quiser.
+	Sintetizador de kick que segue a afinação microtonal da música (afinação interna igual à do Matiza + MTS-ESP). Nome e branding a definir quando o escopo fechar. Ver [[Plano de produto — Kick microtonal]].
 	
-	**Mercado:** existe em poucos (ES2/Alchemy do Logic, Current da Minimal Audio, FabFilter Twin 3/Volcano 3 com envelope follower), mas **Serum e Vital não têm**. Diferencial frente aos concorrentes diretos e bem na linha da Forja. Frase possível: "o synth que escuta a sua música".
+	**Decidido (12/11/2026)**
+	- Fazer o kick primeiro; bateria completa fica para depois, e só com vozes tonais (toms, percussões, 808 tocável), se houver demanda.
+	- Não criar centralizador de afinação próprio: usar o MTS-ESP (card "Feat: seguir a afinação do MTS-ESP").
 	
-	**Proposta**
-	- Entrada de sidechain (barramento de entrada estéreo opcional; hoje o processador só tem saída) → **envelope follower** → nova fonte **Sidechain** (0 a 1) na matriz, ocupando a vaga **Reserved 1** das fontes.
-	- A partir daí funciona como um LFO: arrastar a alça "Sidechain" até qualquer knob, quantidade positiva ou negativa.
-	- Ducking clássico = Sidechain → Volume com quantidade negativa. Hoje não existe destino de volume geral: novo destino **Volume** numa vaga reservada de destino (conferir quais vagas o RF21 já usou).
-	- Fonte global (um sidechain só): mesmo valor para todas as vozes.
+	**Antes de começar**
+	- [ ] Validar a demanda: perguntar aos dois produtores parceiros e numa comunidade microtonal (r/microtonal, Xenharmonic Alliance) como afinam o kick hoje e se comprariam um kick synth que segue a afinação
+	- [ ] Com validação positiva: Spec do produto (escopo, controles de som, formatos, preço)
+	- [ ] Nome e branding (marca Forja Instruments)
+	- [ ] Criar a pasta do projeto (skill `novo-plugin`) e registrar na tabela de projetos do `CLAUDE.md`
 	
-	**Aba Sidechain**
-	- Medidor do sinal de entrada com a curva do follower desenhada por cima (como os gráficos do envelope e do LFO).
-	- Gain, Attack, Release, [a definir] Threshold; [a definir] modo Transiente (só os ataques, como o Volcano).
-	- Alça "Sidechain" para arrastar até os knobs.
-	- Atalho **Duck**: um knob que cria/ajusta o slot Sidechain → Volume (uso nº 1).
-	- Aviso quando não há sinal no sidechain ("conecte uma faixa no Sidechain do dispositivo").
-	
-	**Riscos e pontos em aberto**
-	- **Primeiro passo:** testar como o Ableton expõe a entrada de sidechain num **instrumento** VST3 (em efeitos é comum, em instrumentos o suporte varia por host). Pode mudar o desenho.
-	- Cada ligação usa um dos 8 slots da matriz. [a definir] Reavaliar o limite de slots.
-	- Adicionar barramento de entrada muda o layout de buses do plugin: conferir que sets antigos continuam abrindo e o pluginval.
-	
-	**Etapas**
-	- [ ] Protótipo: barramento de sidechain e teste no Live (instrumento VST3 recebendo o kick de outra faixa)
-	- [ ] RF no Spec
-	- [ ] Envelope follower (Attack/Release/Gain) + testes
-	- [ ] Fonte Sidechain e destino Volume na matriz
-	- [ ] Aba Sidechain: medidor, curva, controles, alça, Duck
-	- [ ] Build Debug/Release sem warnings, testes, pluginval nível 5
-	- [ ] Teste no Ableton: kick → Volume (ducking), kick → Cutoff, kick → Align (RF21), sem sinal no sidechain, set antigo abrindo igual
-	
-	#Matiza
-- [ ] # DSP: efeitos embutidos (drive, chorus, delay, reverb, EQ)
-	
-	Prioridade alta. Serum, Vital e Pigments têm uma rack de efeitos; sem efeitos o patch cru soa pequeno na comparação lado a lado.
-	
-	**Proposta inicial**
-	- Aba **FX** com cadeia de ordem fixa: Drive → Chorus → Delay (sync com o tempo do Live) → Reverb → EQ, cada um com liga/desliga e Mix.
-	- Depois da soma das vozes (global, não por voz): custo baixo de CPU.
-	- Parâmetros automatizáveis e destinos da matriz [a definir] quais.
-	- [a definir] Reverb próprio ou `juce::dsp::Reverb` (Freeverb, soa datado); oversampling no Drive.
-	- Delay e reverb com tamanho de buffer alocado em `prepareToPlay`.
-	
-	> Tentar: reordenar os efeitos arrastando, como no Serum (depois da v1).
-	
-	#Matiza
-- [ ] # Feat: polifonia configurável (até 16 ou 32 vozes)
-	
-	Hoje são 8 vozes fixas (`PluginProcessor::numVoices`): pads com release longo roubam vozes e cortam notas. Concorrentes vão a 16–32.
-	
-	- Parâmetro **Voices** (1 a [a definir] 16 ou 32), padrão 8 (sets antigos iguais); vozes alocadas no máximo em `prepareToPlay`, só as primeiras N tocam.
-	- Medir CPU com unison 8 × 3 osciladores × 32 vozes, com e sem Align (RF21); [a definir] limite quando o Align está ligado.
-	- Gráficos que listam vozes (steps, envelope) precisam aceitar mais vozes.
-	
-	#Matiza
-- [ ] # Feat: importar afinações Scala (.scl/.kbm)
-	
-	Diferencial no nicho microtonal: o formato padrão da comunidade; Surge, Vital e Pigments importam. Item 3 do roadmap do Spec.
-	
-	- Botão **Import .scl** (e .kbm opcional) na aba Tuning; a escala vira uma afinação desenhada (`TuningTable` do RF17), aparecendo no gráfico dos steps.
-	- [a definir] Escalas cujo período não é a oitava (ex.: Bohlen-Pierce, 3:1) — a `TuningTable` hoje fixa a oitava em 1200 ¢.
-	- [a definir] Escalas com mais de 72 notas (limite da EDO).
-	- Exportar .scl da afinação desenhada (já anotado como "Tentar" no card do RF17).
-	- Testes com arquivos reais do arquivo Scala (Huygens-Fokker) em `Matiza/tests/tunings/`.
-	
-	#Matiza
-- [ ] # Feat: MPE (pitch bend, pressão e slide por nota)
-	
-	Quem toca microtonal costuma usar controladores MPE (Linnstrument, Seaboard, Exquis); o Live 12 suporta MPE em plugins.
-	
-	- Ativar MPE no plugin (`juce::MPESynthesiser` ou tratar canais por nota no `MatizaSynthesiser`) [a definir].
-	- Pitch bend por nota respeitando a afinação (bend em steps, RF17/RF18).
-	- Fontes novas na matriz: **Slide** (CC74) e **Pressure** por nota (o Aftertouch poli já existe).
-	- Conferir interação com o modo Mono (RF7) e com o MTS-ESP (RF18).
-	- Testar com o MPE do Live (Expression) e um controlador real.
-	
-	#Matiza
-- [ ] # DSP: osciladores de ruído e sub
-	
-	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
-	
-	- **Noise:** nível, cor (branco → rosa, filtro simples), [a definir] estéreo; passa pelo filtro (entra nos botões 1 2 3 do RF24 como "N").
-	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
-	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
-	
-	#Matiza
-- [ ] # DSP: drive e modelo ladder no filtro
-	
-	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
-	
-	- Knob **Drive** antes do filtro (saturação suave, tanh) com compensação de volume; [a definir] oversampling 2×.
-	- Modelo **Ladder** (estilo Moog, 24 dB, ressonância que "engole" o grave) como opção ao state variable, nova entrada na lista `filterType` ou parâmetro `filterModel` [a definir] (listas fechadas: só acrescentar no fim).
-	- Drive como destino da matriz.
-	- Medir CPU por voz (8 vozes × filtro).
-	
-	#Matiza
-- [ ] # DSP: warp e FM entre osciladores (FM, sync, ring mod, bend)
-	
-	É o que dá ao Serum e ao Vital os sons agressivos de bass e lead. Exemplos: FM do Osc 1 a partir do Osc 2, hard sync, ring mod, bend/mirror da fase.
-	
-	- Menu **Warp** por oscilador (None, Sync, Bend, Mirror, FM from Osc N, Ring from Osc N) + knob Warp Amount (destino da matriz).
-	- Cuidado com aliasing (sync e FM geram harmônicos acima de Nyquist): [a definir] oversampling ou limite de quantidade.
-	- Interação com o Align (RF21) e com o No Fund (RF22): [a definir] warp desliga o motor híbrido?
-	- Começar com um estudo curto de CPU e aliasing, como o do wavetable.
-	
-	#Matiza
-- [ ] # DSP: wavetable etapa C (.wav do Serum + Position)
-	
-	Etapa C do [[Estudo — Wavetable nos osciladores]]. Usuários de Serum e Vital têm bibliotecas inteiras de wavetables em .wav; o RF21 já previa o Position interpolando receitas.
-	
-	- Importar .wav de wavetable (quadros de 2048 amostras, convenção do Serum) por oscilador; mipmaps montados fora da thread de áudio, entrega pelo buffer triplo (RF15).
-	- Knob **Position** (destino da matriz) que interpola entre quadros.
-	- Align (RF21): receita por quadro, interpolada pelo Position.
-	- Salvar o wavetable no estado/preset (tamanho!) [a definir] embutir os dados ou guardar o caminho.
-	
-	#Matiza
-- [ ] # Interface: desfazer/refazer
-	
-	Ctrl+Z / Ctrl+Y na janela do plugin, como no Serum e no Vital. O Live não desfaz mudanças feitas dentro da interface do plugin de forma confiável.
-	
-	- `juce::UndoManager` ligado ao APVTS; agrupar um arrasto de knob numa transação só.
-	- Incluir formas desenhadas (RF15) e afinação desenhada (RF17) [a definir].
-	- Botões de desfazer/refazer no cabeçalho, além dos atalhos.
-	
-	#Matiza
-- [ ] # Feat: mais envelopes de modulação e curvas
-	
-	Hoje há 1 Mod Env. Serum tem 4 envelopes e Vital 6, com curva ajustável em cada trecho.
-	
-	- Mod Env 2 e 3 como fontes novas da matriz (vagas Reserved ou lista ampliada).
-	- Curva (exponencial ↔ linear ↔ logarítmica) no attack, decay e release, arrastando o desenho do envelope (RF9).
-	- [a definir] Envelope de volume também com curva; sets antigos com a curva atual como padrão.
-	
-	#Matiza
+	#Workspace
 
 
 ## Em Andamento
