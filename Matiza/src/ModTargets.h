@@ -26,6 +26,9 @@ namespace ModTargets
             case Dest::modEnvAttack:  return ParamIDs::modEnvAttack;
             case Dest::modEnvDecay:   return ParamIDs::modEnvDecay;
             case Dest::modEnvRelease: return ParamIDs::modEnvRelease;
+            case Dest::subLevel:      return ParamIDs::subLevel;   // RF28
+            case Dest::noiseLevel:    return ParamIDs::noiseLevel;
+            case Dest::noiseColor:    return ParamIDs::noiseColor;
             default:                  break;
         }
 

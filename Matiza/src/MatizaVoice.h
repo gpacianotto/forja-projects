@@ -13,6 +13,7 @@
 #include "Lfo.h"
 #include "ModMatrix.h"
 #include "MultiFilter.h"
+#include "NoiseSource.h"
 #include "Oscillator.h"
 #include "PartialBank.h"
 #include "Parameters.h"
@@ -48,6 +49,26 @@ struct OscillatorParameters
     bool cutsFundamental() const noexcept { return removeFundamental && waveform != Waveform::sine; }
 };
 
+// Sub-oscilador (RF28): segue a nota tocada, uma a três oitavas abaixo, sem unison.
+struct SubParameters
+{
+    bool     enabled  = false;
+    Waveform waveform = Waveform::sine; // Sine, Triangle ou Square
+    int      octave   = -1;             // -3..-1
+    float    level    = 1.0f;           // 0..1
+    bool     filtered = false;          // botão S do filtro (padrão: fora, grave limpo)
+};
+
+// Ruído (RF28).
+struct NoiseParameters
+{
+    bool  enabled  = false;
+    float level    = 0.5f; // 0..1
+    float color    = 1.0f; // 0 = rosa, 1 = branco
+    bool  stereo   = true; // false = o mesmo ruído nos dois lados
+    bool  filtered = true; // botão N do filtro
+};
+
 // Configuração de um LFO (RF11). rateHz já vem calculado pelo processador (Hz livre ou
 // convertido do tempo do host quando há Sync).
 struct LfoParameters
@@ -63,6 +84,8 @@ struct LfoParameters
 struct VoiceParameters
 {
     std::array<OscillatorParameters, ParamIDs::numOscillators> oscillators {};
+    SubParameters   sub {};   // RF28
+    NoiseParameters noise {}; // RF28
     Envelope::Parameters adsr    { 0.005f, 0.2f, 0.8f, 0.3f }; // em segundos
     Envelope::Parameters modEnv  { 0.005f, 0.3f, 0.0f, 0.3f }; // envelope de modulação (RF10)
     float volumeDb     = -12.0f; // knob Volume: a voz só aplica a parte da matriz (RF27)
@@ -269,6 +292,16 @@ private:
     // Parte de cada oscilador que passa pelo filtro (RF24): 1 = filtrado, 0 = direto.
     // Anda em 20 ms ao ligar ou desligar o botão, sem estalo.
     std::array<juce::SmoothedValue<float>, ParamIDs::numOscillators> filterSends;
+    // Sub-oscilador (RF28): o mesmo motor de wavetable dos osciladores, uma cópia só.
+    // Volume = knob (20 ms) + matriz (32 amostras), como os osciladores; filterSend como o RF24.
+    Oscillator subOscillator;
+    juce::SmoothedValue<float> subLevel, subLevelMod, subFilterSend;
+
+    // Ruído (RF28): um gerador por lado (estéreo). Mono usa só o da esquerda nos dois lados.
+    NoiseSource noiseLeft, noiseRight;
+    juce::SmoothedValue<float> noiseLevel, noiseLevelMod, noiseFilterSend;
+    juce::SmoothedValue<float> noiseColor, noiseColorMod; // 0..1 (knob) e parte da matriz
+
     // Envelope próprio (RF27), com as contas do juce::ADSR e tempos moduláveis.
     Envelope adsr;
     Envelope modEnv; // envelope de modulação: não toca som, só alimenta a matriz

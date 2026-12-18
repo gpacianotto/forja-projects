@@ -165,6 +165,18 @@ private:
     std::atomic<float>* glideParam     = nullptr;
     std::array<std::atomic<float>*, ParamIDs::numMacros> macroParams {}; // RF26
 
+    // Sub e ruído (RF28)
+    std::atomic<float>* subOnParam       = nullptr;
+    std::atomic<float>* subWaveParam     = nullptr;
+    std::atomic<float>* subOctaveParam   = nullptr;
+    std::atomic<float>* subLevelParam    = nullptr;
+    std::atomic<float>* filterSubParam   = nullptr;
+    std::atomic<float>* noiseOnParam     = nullptr;
+    std::atomic<float>* noiseLevelParam  = nullptr;
+    std::atomic<float>* noiseColorParam  = nullptr;
+    std::atomic<float>* noiseStereoParam = nullptr;
+    std::atomic<float>* filterNoiseParam = nullptr;
+
     // Um conjunto de ponteiros por oscilador (RF6).
     struct OscillatorParamPointers
     {

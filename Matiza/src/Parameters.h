@@ -56,6 +56,21 @@ namespace ParamIDs
     inline constexpr auto filterSlope = "filterSlope"; // RF24: 12 dB, 24 dB
     // Osciladores que passam pelo filtro (RF24, botões 1 2 3)
     inline constexpr std::array<const char*, numOscillators> filterOsc { "filterOsc1", "filterOsc2", "filterOsc3" };
+    // Sub e ruído no filtro (RF28, botões S N)
+    inline constexpr auto filterSub   = "filterSub";
+    inline constexpr auto filterNoise = "filterNoise";
+
+    // Sub-oscilador (RF28): segue a nota, sem unison.
+    inline constexpr auto subOn     = "subOn";
+    inline constexpr auto subWave   = "subWave";   // Sine, Triangle, Square
+    inline constexpr auto subOctave = "subOctave"; // -3 a -1
+    inline constexpr auto subLevel  = "subLevel";  // %
+
+    // Ruído (RF28)
+    inline constexpr auto noiseOn     = "noiseOn";
+    inline constexpr auto noiseLevel  = "noiseLevel";  // %
+    inline constexpr auto noiseColor  = "noiseColor";  // % (0 = rosa, 100 = branco)
+    inline constexpr auto noiseStereo = "noiseStereo";
 
     // Saída
     inline constexpr auto gain = "gain";

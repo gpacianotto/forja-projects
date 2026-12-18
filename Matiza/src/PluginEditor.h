@@ -133,6 +133,8 @@ private:
     std::array<ParameterGroup, ParamIDs::numOscillators> unisonGroups { ParameterGroup { "Unison" },
                                                                         ParameterGroup { "Unison" },
                                                                         ParameterGroup { "Unison" } };
+    ParameterGroup subGroup      { "Sub" };   // RF28
+    ParameterGroup noiseGroup    { "Noise" }; // RF28
     ParameterGroup voiceGroup    { "Voice" };
     ParameterGroup outputGroup   { "Output" };
     ParameterGroup envelopeGroup { "Envelope" };
@@ -150,6 +152,7 @@ private:
     // Aba Oscillators: uma sub-aba por oscilador (oscilador em cima, unison embaixo).
     // As sub-abas são declaradas depois das páginas: são destruídas antes delas.
     std::array<TabPage, ParamIDs::numOscillators> oscillatorPages;
+    TabPage subNoisePage; // 4ª sub-aba: Sub & Noise (RF28)
     juce::TabbedComponent oscillatorTabs { juce::TabbedButtonBar::TabsAtTop };
 
     // Aba Tuning: knobs em cima e, embaixo, sub-abas Steps (RF16/RF17) e Harmonic Align (RF21).

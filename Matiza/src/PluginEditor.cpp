@@ -233,6 +233,26 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
         oscillatorPages[i].addRow ({ &unison }, 1);
     }
 
+    // Sub e ruído (RF28), na 4ª sub-aba.
+    subGroup.add (std::make_unique<Toggle> (apvts, ParamIDs::subOn,     "On"));
+    subGroup.add (std::make_unique<Choice> (apvts, ParamIDs::subWave,   "Waveform"));
+    subGroup.add (std::make_unique<Knob>   (apvts, ParamIDs::subOctave, "Octave"));
+    subGroup.add (std::make_unique<Knob>   (apvts, ParamIDs::subLevel,  "Level"))
+        .enableModulation (modulationModel, ModMatrix::Dest::subLevel);
+
+    noiseGroup.add (std::make_unique<Toggle> (apvts, ParamIDs::noiseOn,     "On"));
+    noiseGroup.add (std::make_unique<Toggle> (apvts, ParamIDs::noiseStereo, "Stereo"));
+    noiseGroup.add (std::make_unique<Knob>   (apvts, ParamIDs::noiseLevel,  "Level"))
+        .enableModulation (modulationModel, ModMatrix::Dest::noiseLevel);
+    noiseGroup.add (std::make_unique<Knob>   (apvts, ParamIDs::noiseColor,  "Color"))
+        .enableModulation (modulationModel, ModMatrix::Dest::noiseColor);
+
+    subNoisePage.addRow ({ &subGroup, &noiseGroup }, 1, 170);
+    subNoisePage.setNote ("Sub follows the played note (bend, glide and tuning included), one to three "
+                          "octaves down, always mono and centred.\n"
+                          "Noise Color: 0 % = pink (darker), 100 % = white (brighter). "
+                          "Use the S and N buttons in the Filter group to send them through the filter.");
+
     oscillatorTabs.setTabBarDepth (26);
     oscillatorTabs.setOutline (0);
     oscillatorTabs.setIndent (0);
@@ -240,6 +260,8 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
         oscillatorTabs.addTab ("Osc " + juce::String (i + 1),
                                lookAndFeel.findColour (juce::ResizableWindow::backgroundColourId),
                                &oscillatorPages[i], false);
+    oscillatorTabs.addTab ("Sub & Noise", lookAndFeel.findColour (juce::ResizableWindow::backgroundColourId),
+                           &subNoisePage, false);
 
     // --- Aba Amp & Filter ---
     voiceGroup.add (std::make_unique<Choice> (apvts, ParamIDs::voiceMode, "Mode"));

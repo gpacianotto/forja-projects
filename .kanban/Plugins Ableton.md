@@ -268,6 +268,10 @@ kanban-plugin: board
 
 ## Em Andamento
 
+
+
+## Em Revisão
+
 - [ ] # DSP: osciladores de ruído e sub
 	
 	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
@@ -276,11 +280,20 @@ kanban-plugin: board
 	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
 	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
 	
+	**Decidido (18/12/2026)** — ver RF28 e a etapa 32 no Spec
+	- Sub segue a nota (não o Osc 1), oitava -3 a -1, Sine/Triangle/Square, sem unison; fora do filtro por padrão.
+	- Ruído: Level, Color (rosa → branco), Stereo ligado por padrão; passa pelo filtro por padrão.
+	- Sub-aba Sub & Noise; botões 1 2 3 S N no filtro; destinos Sub Level, Noise Level, Noise Color.
+	
+	**Etapas**
+	- [x] RF28 no Spec (e etapa 32 no plano)
+	- [x] `NoiseSource.h` + 5 testes; parâmetros e destinos novos (Sub Level, Noise Level, Noise Color); 203 testes passando
+	- [x] Voz: sub e ruído, rampas, filtro e matriz
+	- [x] Interface: sub-aba Sub & Noise e botões S N
+	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release) (18/12/2026)
+	- [ ] Teste no Ableton
+	
 	#Matiza
-
-
-## Em Revisão
-
 
 
 ## Concluído

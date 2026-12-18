@@ -48,6 +48,17 @@ PluginProcessor::PluginProcessor()
         oscParams[i].filtered = apvts.getRawParameterValue (ParamIDs::filterOsc[i]);
     }
 
+    subOnParam       = apvts.getRawParameterValue (ParamIDs::subOn); // RF28
+    subWaveParam     = apvts.getRawParameterValue (ParamIDs::subWave);
+    subOctaveParam   = apvts.getRawParameterValue (ParamIDs::subOctave);
+    subLevelParam    = apvts.getRawParameterValue (ParamIDs::subLevel);
+    filterSubParam   = apvts.getRawParameterValue (ParamIDs::filterSub);
+    noiseOnParam     = apvts.getRawParameterValue (ParamIDs::noiseOn);
+    noiseLevelParam  = apvts.getRawParameterValue (ParamIDs::noiseLevel);
+    noiseColorParam  = apvts.getRawParameterValue (ParamIDs::noiseColor);
+    noiseStereoParam = apvts.getRawParameterValue (ParamIDs::noiseStereo);
+    filterNoiseParam = apvts.getRawParameterValue (ParamIDs::filterNoise);
+
     for (size_t i = 0; i < modSlotParams.size(); ++i)
     {
         modSlotParams[i].source = apvts.getRawParameterValue (ParamIDs::modSource[i]);
@@ -237,6 +248,38 @@ juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParam
     for (size_t i = 0; i < ParamIDs::numOscillators; ++i)
         layout.add (std::make_unique<juce::AudioParameterBool> (
             juce::ParameterID { ParamIDs::filterOsc[i], 1 }, "Filter Osc " + juce::String (i + 1), true));
+    // RF28: sub fora do filtro por padrão (grave limpo), ruído dentro.
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamIDs::filterSub, 1 }, "Filter Sub", false));
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamIDs::filterNoise, 1 }, "Filter Noise", true));
+
+    // --- Sub e ruído (RF28) --- desligados por padrão: sets antigos soam igual.
+    // Lista fechada própria do sub (a ordem é o valor salvo): Sine, Triangle, Square.
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamIDs::subOn, 1 }, "Sub On", false));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { ParamIDs::subWave, 1 }, "Sub Waveform",
+        juce::StringArray { "Sine", "Triangle", "Square" }, 0));
+    layout.add (std::make_unique<juce::AudioParameterInt> (
+        juce::ParameterID { ParamIDs::subOctave, 1 }, "Sub Octave", -3, -1, -1));
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { ParamIDs::subLevel, 1 }, "Sub Level",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamIDs::noiseOn, 1 }, "Noise On", false));
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { ParamIDs::noiseLevel, 1 }, "Noise Level",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { ParamIDs::noiseColor, 1 }, "Noise Color",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamIDs::noiseStereo, 1 }, "Noise Stereo", true));
 
     // --- Macros (RF26) --- fontes da matriz; automatizáveis, para racks e Push no Live.
     for (size_t m = 0; m < ParamIDs::numMacros; ++m)
@@ -396,6 +439,19 @@ void PluginProcessor::updateVoices()
         osc.removeFundamental = oscParams[i].noFund->load() > 0.5f; // RF22
         osc.filtered = oscParams[i].filtered->load() > 0.5f; // RF24
     }
+
+    // RF28: sub e ruído.
+    static constexpr Waveform subWaveforms[] { Waveform::sine, Waveform::triangle, Waveform::square };
+    params.sub.enabled  = subOnParam->load() > 0.5f;
+    params.sub.waveform = subWaveforms[juce::jlimit (0, 2, static_cast<int> (subWaveParam->load()))];
+    params.sub.octave   = static_cast<int> (subOctaveParam->load());
+    params.sub.level    = subLevelParam->load() / 100.0f;
+    params.sub.filtered = filterSubParam->load() > 0.5f;
+    params.noise.enabled  = noiseOnParam->load() > 0.5f;
+    params.noise.level    = noiseLevelParam->load() / 100.0f;
+    params.noise.color    = noiseColorParam->load() / 100.0f;
+    params.noise.stereo   = noiseStereoParam->load() > 0.5f;
+    params.noise.filtered = filterNoiseParam->load() > 0.5f;
 
     params.glideSeconds = glideParam->load() / 1000.0f; // ms -> s
     for (size_t m = 0; m < macroParams.size(); ++m)

@@ -57,6 +57,20 @@ void MatizaVoice::prepare (double sampleRate, int maxBlockSize)
         widthSmoothed[o].setCurrentAndTargetValue (parameters.oscillators[o].width);
     }
 
+    // RF28: sub e ruído. Rampas de 20 ms nos knobs e nos botões do filtro.
+    for (auto* smoothed : { &subLevel, &subFilterSend, &noiseLevel, &noiseFilterSend, &noiseColor })
+        smoothed->reset (sampleRate, 0.02);
+    subLevel.setCurrentAndTargetValue (0.0f);
+    noiseLevel.setCurrentAndTargetValue (0.0f);
+    subFilterSend.setCurrentAndTargetValue (parameters.sub.filtered ? 1.0f : 0.0f);
+    noiseFilterSend.setCurrentAndTargetValue (parameters.noise.filtered ? 1.0f : 0.0f);
+    noiseColor.setCurrentAndTargetValue (parameters.noise.color);
+    for (auto* mod : { &subLevelMod, &noiseLevelMod, &noiseColorMod })
+    {
+        mod->reset (modUpdateInterval);
+        mod->setCurrentAndTargetValue (0.0f);
+    }
+
     // Interpolação da modulação: anda até o novo valor em exatamente um intervalo de recálculo.
     cutoffModRatio.reset (modUpdateInterval);
     volumeModRatio.reset (modUpdateInterval); // RF27
@@ -141,6 +155,12 @@ void MatizaVoice::setParameters (const VoiceParameters& params)
         fundamentalCuts[o].setTargetValue (params.oscillators[o].cutsFundamental() ? 1.0f : 0.0f);
         filterSends[o].setTargetValue (params.oscillators[o].filtered ? 1.0f : 0.0f);
     }
+
+    // RF28: sub e ruído.
+    subOscillator.setWaveform (params.sub.waveform);
+    subFilterSend.setTargetValue (params.sub.filtered ? 1.0f : 0.0f);
+    noiseFilterSend.setTargetValue (params.noise.filtered ? 1.0f : 0.0f);
+    noiseColor.setTargetValue (params.noise.color);
 
     // RF24: tipo ou inclinação mudou. Com a nota soando, o filtro antigo continua tocando
     // por 20 ms enquanto o novo entra (crossfade); voz parada só troca.
@@ -242,6 +262,14 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
         filterSends[o].setCurrentAndTargetValue (filterSends[o].getTargetValue());
     }
 
+    // RF28: o sub começa do zero (o grave soa igual em toda nota); o ruído ganha sementes novas,
+    // uma por lado (estéreo). Rampas já no valor atual, sem fade-in.
+    subOscillator.resetPhase();
+    noiseLeft.seed (static_cast<std::uint64_t> (random.nextInt64()));
+    noiseRight.seed (static_cast<std::uint64_t> (random.nextInt64()));
+    for (auto* smoothed : { &subFilterSend, &noiseFilterSend, &noiseColor })
+        smoothed->setCurrentAndTargetValue (smoothed->getTargetValue());
+
     updateUnisonLayouts();
 
     // RF21: depois das fases, porque o banco de senoides começa na fase de cada cópia.
@@ -259,6 +287,8 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
         oscLevelMods[o].setCurrentAndTargetValue (oscLevelMods[o].getTargetValue());
     }
     volumeModRatio.setCurrentAndTargetValue (volumeModRatio.getTargetValue()); // RF27
+    for (auto* smoothed : { &subLevel, &subLevelMod, &noiseLevel, &noiseLevelMod, &noiseColorMod }) // RF28
+        smoothed->setCurrentAndTargetValue (smoothed->getTargetValue());
 
     // Nota nova começa com o filtro "limpo" e já no cutoff atual, sem deslizar.
     filter.reset();
@@ -406,7 +436,14 @@ void MatizaVoice::updateModulation()
     if (isVoiceActive() && ! hybrid && modulatedAlign > 0.0f)
         setHybrid (true);
 
-    // 8. Unison (detune, blend e width com a matriz) e osciladores (volume, altura e fine).
+    // 8. Ruído (RF28): volume e cor com a matriz (em %, na posição normalizada do knob).
+    const auto& noise = parameters.noise;
+    const float noiseModulated = modulated (Dest::noiseLevel, noise.level * 100.0f) / 100.0f;
+    noiseLevel.setTargetValue (noise.enabled ? noise.level : 0.0f);
+    noiseLevelMod.setTargetValue (noise.enabled ? noiseModulated - noise.level : 0.0f);
+    noiseColorMod.setTargetValue (modulated (Dest::noiseColor, noise.color * 100.0f) / 100.0f - noise.color);
+
+    // 9. Unison (detune, blend e width com a matriz) e osciladores (volume, altura e fine).
     updateUnisonLayouts();
     if (isVoiceActive())
         updateFrequencies();
@@ -530,6 +567,16 @@ void MatizaVoice::updateFrequencies (bool includePartials)
         oscLevels[i].setTargetValue (audible ? osc.level : 0.0f);
         oscLevelMods[i].setTargetValue (audible ? oscLevel - osc.level : 0.0f);
     }
+
+    // Sub (RF28): segue a nota tocada (glide, bend, afinação e o Pitch global da matriz), não
+    // os Steps/Octave/Fine do Osc 1. Abaixo de 20 Hz (RF4) fica mudo.
+    const auto& sub = parameters.sub;
+    const double subHz = pitchTuning().noteToHz (note, bend, globalPitchSteps) * std::exp2 (sub.octave);
+    subOscillator.setFrequency (subHz, sampleRate);
+    const bool subAudible = sub.enabled && TuningEngine::isPlayable (subHz, sampleRate);
+    const float subModulated = modulated (Dest::subLevel, sub.level * 100.0f) / 100.0f;
+    subLevel.setTargetValue (subAudible ? sub.level : 0.0f);
+    subLevelMod.setTargetValue (subAudible ? subModulated - sub.level : 0.0f);
 }
 
 void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples)
@@ -653,6 +700,36 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
             wetRight += right * filterSend;
             dryLeft  += left - left * filterSend;
             dryRight += right - right * filterSend;
+        }
+
+        // Sub (RF28): mono, no centro (como um oscilador sem unison).
+        {
+            const float subGain = juce::jmax (0.0f, subLevel.getNextValue() + subLevelMod.getNextValue());
+            const float send    = subFilterSend.getNextValue();
+            if (subGain > 0.0f)
+            {
+                const float s = subOscillator.nextSample() * subGain;
+                wetLeft  += s * send;
+                wetRight += s * send;
+                dryLeft  += s - s * send;
+                dryRight += s - s * send;
+            }
+        }
+
+        // Ruído (RF28). Com o volume em 0 os geradores param (não gastam CPU).
+        {
+            const float noiseGain = juce::jmax (0.0f, noiseLevel.getNextValue() + noiseLevelMod.getNextValue());
+            const float color     = juce::jlimit (0.0f, 1.0f, noiseColor.getNextValue() + noiseColorMod.getNextValue());
+            const float send      = noiseFilterSend.getNextValue();
+            if (noiseGain > 0.0f)
+            {
+                const float left  = noiseLeft.next (color) * noiseGain;
+                const float right = parameters.noise.stereo ? noiseRight.next (color) * noiseGain : left;
+                wetLeft  += left * send;
+                wetRight += right * send;
+                dryLeft  += left - left * send;
+                dryRight += right - right * send;
+            }
         }
 
         const float filteredLeft  = processFilter (0, wetLeft) + dryLeft;

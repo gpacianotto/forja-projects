@@ -72,6 +72,15 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 | Filtro (RF24) | Inclinação (`filterSlope`) | 12 dB, 24 dB (lista fechada) | 12 dB |
 | Filtro (RF24) | Osciladores no filtro (`filterOsc1`, `filterOsc2`, `filterOsc3`) | sim/não | sim |
 | Macros (RF26) | Macro N (`macro1` … `macro4`) | 0 a 100 % | 0 % |
+| Sub (RF28) | Liga/desliga (`subOn`) | sim/não | não |
+| Sub (RF28) | Forma (`subWave`) | Sine, Triangle, Square (lista fechada) | Sine |
+| Sub (RF28) | Oitava (`subOctave`) | -3 a -1 | -1 |
+| Sub (RF28) | Volume (`subLevel`) | 0 a 100 % | 100 % |
+| Ruído (RF28) | Liga/desliga (`noiseOn`) | sim/não | não |
+| Ruído (RF28) | Volume (`noiseLevel`) | 0 a 100 % | 50 % |
+| Ruído (RF28) | Cor (`noiseColor`) | 0 % (rosa) a 100 % (branco) | 100 % |
+| Ruído (RF28) | Estéreo (`noiseStereo`) | sim/não | sim |
+| Filtro (RF28) | Sub e ruído no filtro (`filterSub`, `filterNoise`) | sim/não | Sub não; ruído sim |
 
 **Parâmetros da matriz de modulação (v0.4)**
 
@@ -85,7 +94,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 **Listas fechadas** (a ordem é o valor salvo: nunca reordenar nem remover; opções novas só ocupam as vagas reservadas)
 
 - Fontes: None, Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Reserved 1, Reserved 2, Macro 1, Macro 2, Macro 3, Macro 4 (macros acrescentados no fim pelo RF26: a fonte de um slot não é automatizável, então o set guarda só o índice e nenhum índice antigo muda).
-- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4, e no fim (RF27): Osc 1 Detune, Osc 1 Blend, Osc 1 Width, Osc 2 Detune, Osc 2 Blend, Osc 2 Width, Osc 3 Detune, Osc 3 Blend, Osc 3 Width, Align, Volume, LFO 1 Rate, LFO 2 Rate, LFO 3 Rate, Amp Attack, Amp Decay, Amp Release, Mod Env Attack, Mod Env Decay, Mod Env Release.
+- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4, e no fim (RF27): Osc 1 Detune, Osc 1 Blend, Osc 1 Width, Osc 2 Detune, Osc 2 Blend, Osc 2 Width, Osc 3 Detune, Osc 3 Blend, Osc 3 Width, Align, Volume, LFO 1 Rate, LFO 2 Rate, LFO 3 Rate, Amp Attack, Amp Decay, Amp Release, Mod Env Attack, Mod Env Decay, Mod Env Release, e depois (RF28): Sub Level, Noise Level, Noise Color.
 
 **Parâmetros dos LFOs (v0.5)** — N = 1, 2, 3
 
@@ -262,6 +271,13 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Align modulado** acima de 0 com a nota soando liga o motor híbrido (mesma regra do RF21).
   - **Envelopes:** a voz troca o `juce::ADSR` por um envelope próprio (`src/Envelope.h`) com as mesmas contas (igual bit a bit com tempos fixos: sets antigos soam iguais), que aceita mudar os tempos a qualquer momento. No release, a velocidade usa o nível do início do release (o `juce::ADSR` usava o sustain, o que deformava a curva). Tempos recalculados a cada 32 amostras, com a matriz.
   - **Interface:** anéis de modulação (RF14) e ponto animado (RF20) nos knobs Detune, Blend, Width, Align, Volume, LFO Rate e nos tempos dos dois envelopes; o menu de destinos da lista de slots é agrupado (filtro, volume, Align, cada oscilador, LFOs, envelopes).
+- RF28 (v0.20): **sub-oscilador e ruído**, como no Serum. Pedido em 18/12/2026 (paridade com os concorrentes).
+  - **Sub:** um oscilador a mais por voz, sem unison (mono, no centro), com forma Sine, Triangle ou Square (lista fechada própria, `subWave`; mesmo motor de wavetable do RF13, sem aliasing) e oitava própria de -3 a -1 (padrão -1). **Segue a nota tocada**, não o Osc 1: pitch bend, glide, afinação desenhada (RF17), MTS-ESP (RF18) e o destino Pitch da matriz valem para ele; Octave, Steps e Fine do Osc 1 não. Começa na fase 0 a cada nota (grave sempre igual). Fora da faixa tocável (RF4), fica mudo. Align (RF21) e No Fund (RF22) não se aplicam.
+  - **Ruído:** knobs Level e **Color** (0 % = ruído rosa, cai 3 dB por oitava, mais escuro; 100 % = branco, brilhante; no meio, a mistura dos dois, com o rosa ajustado para ter o mesmo volume médio do branco). Botão **Stereo** (ligado por padrão): ruído diferente em cada lado; desligado, o mesmo ruído nos dois (mono, no centro). Gerador próprio (`src/NoiseSource.h`, C++ puro, testável), uma semente nova por nota.
+  - **Padrões:** os dois começam desligados (sets e presets antigos soam iguais). Ligar, desligar ou mudar o volume anda em 20 ms, sem estalo (como os osciladores, RF6).
+  - **Filtro (RF24):** a fileira de botões do grupo Filter passa a **1 2 3 S N**. O sub fica fora do filtro por padrão (grave limpo); o ruído passa por ele. Mesma rampa de 20 ms dos osciladores.
+  - **Matriz:** 3 destinos novos no fim da lista (Sub Level, Noise Level, Noise Color), somando na posição normalizada do knob (RF27).
+  - **Interface:** 4ª sub-aba **Sub & Noise** na aba Oscillators, com os grupos Sub (On, Waveform, Octave, Level) e Noise (On, Stereo, Level, Color); anéis de modulação (RF14) e ponto animado (RF20) em Sub Level, Noise Level e Noise Color.
 
 ## Modelo de afinação
 
@@ -429,6 +445,7 @@ São seis etapas curtas, e cada uma termina com algo que você pode tocar ou tes
 | 29. Presets | `PresetLogic.h` (lógica pura: nomes de arquivo, lista e navegação, grupos de parâmetros) com testes; salvar/carregar no processador com Keep tuning; barra de presets no cabeçalho, painéis Save As e Delete; preset Init de fábrica (RF25) | Salvar um som, mudar tudo, carregar e voltar igual; com Keep tuning em 19 EDO, carregar o Init mantém 19 EDO; desligando, volta a 12; ◀ ▶ percorrem a lista; o `*` aparece ao girar um knob; reabrir o set mostra o nome; pluginval nível 5 |
 | 30. Macros | Fontes Macro 1–4 no fim da lista, parâmetros `macroN`, suavização na voz, nomes no estado e nos presets, faixa Macros embaixo da janela (RF26); testes | Macro 1 arrastado até o Cutoff abre o filtro ao girar o macro; o anel aparece na cor do macro; renomear e salvar um preset mantém o nome; automação do Live no Macro 1 move o knob e o som; set antigo abre igual |
 | 31. Matriz maior | 32 slots, 20 destinos novos (`ModTargets.h`), envelope próprio (`Envelope.h`) com testes, anéis nos knobs novos, lista com rolagem (RF27) | LFO 1 no Detune do Osc 1 faz o unison "respirar"; Macro 1 no Amp Release alonga as notas soltas; Velocity no Amp Attack deixa notas fracas mais lentas; set antigo soa igual; pluginval nível 5 |
+| 32. Sub e ruído | `NoiseSource.h` (branco, rosa, cor, estéreo) com testes; sub e ruído na voz com rampas, roteamento do filtro e 3 destinos da matriz; sub-aba Sub & Noise e botões S N (RF28) | Sub Sine -1 sob um Saw com High-pass no filtro: grave limpo; Noise com Mod Env no Noise Level faz o ataque de um pluck; Color 0 % soa mais escuro que 100 %; Stereo desligado fica no centro; set antigo soa igual; pluginval nível 5 |
 
 Uma sugestão de ritmo: as etapas 1 e 2 cabem numa primeira noite, e a etapa 3 é o marco que prova a ideia.
 

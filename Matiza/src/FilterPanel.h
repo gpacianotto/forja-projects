@@ -9,8 +9,8 @@
 #include "Palette.h"
 #include "Parameters.h"
 
-// Parte de cima do grupo Filter (RF24): uma faixa com o tipo, a inclinação e os botões 1 2 3
-// (osciladores que passam pelo filtro), e o gráfico da curva (RF9/RF20) embaixo.
+// Parte de cima do grupo Filter (RF24): uma faixa com o tipo, a inclinação e os botões 1 2 3 S N
+// (osciladores, sub e ruído que passam pelo filtro; S e N desde o RF28), e o gráfico da curva (RF9/RF20) embaixo.
 // Fica no lugar do gráfico do grupo, então os knobs Cutoff e Resonance não mudam de tamanho.
 class FilterPanel final : public juce::Component
 {
@@ -24,12 +24,19 @@ public:
         addAndMakeVisible (typeBox);
         addAndMakeVisible (slopeBox);
 
+        // Um botão por fonte de som: Osc 1–3, Sub e Noise (RF28).
+        const std::array<const char*, numRoutes> labels { "1", "2", "3", "S", "N" };
+        const std::array<const char*, numRoutes> names  { "Osc 1", "Osc 2", "Osc 3", "Sub", "Noise" };
+        const std::array<const char*, numRoutes> ids    { ParamIDs::filterOsc[0], ParamIDs::filterOsc[1],
+                                                          ParamIDs::filterOsc[2], ParamIDs::filterSub,
+                                                          ParamIDs::filterNoise };
+
         for (size_t i = 0; i < oscButtons.size(); ++i)
         {
             auto& button = oscButtons[i];
-            button.setButtonText (juce::String (i + 1));
+            button.setButtonText (labels[i]);
             button.setClickingTogglesState (true);
-            button.setTooltip ("Osc " + juce::String (i + 1) + " goes through the filter "
+            button.setTooltip (juce::String (names[i]) + " goes through the filter "
                                "(off = straight to the amp envelope)");
             button.setColour (juce::TextButton::buttonColourId, Palette::widget);
             button.setColour (juce::TextButton::buttonOnColourId, Palette::primary);
@@ -39,7 +46,7 @@ public:
 
             // Attachment depois do setClickingTogglesState: liga o botão ao parâmetro bool.
             oscAttachments[i] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
-                apvts, ParamIDs::filterOsc[i], button);
+                apvts, ids[i], button);
         }
 
         addAndMakeVisible (graph);
@@ -52,10 +59,10 @@ public:
         area.removeFromTop (4);
         graph.setBounds (area);
 
-        // Botões 1 2 3 à direita, com largura fixa; os dois combos dividem o resto.
+        // Botões 1 2 3 S N à direita, com largura fixa; os dois combos dividem o resto.
         for (auto it = oscButtons.rbegin(); it != oscButtons.rend(); ++it)
         {
-            it->setBounds (strip.removeFromRight (stripHeight));
+            it->setBounds (strip.removeFromRight (buttonWidth));
             strip.removeFromRight (2);
         }
         strip.removeFromRight (6);
@@ -81,11 +88,13 @@ private:
     }
 
     static constexpr int stripHeight = 24;
+    static constexpr int buttonWidth = 21; // 5 botões cabem sem espremer os combos
+    static constexpr std::size_t numRoutes = ParamIDs::numOscillators + 2; // + Sub e Noise (RF28)
 
     juce::ComboBox typeBox, slopeBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> typeAttachment, slopeAttachment;
-    std::array<juce::TextButton, ParamIDs::numOscillators> oscButtons;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, ParamIDs::numOscillators> oscAttachments;
+    std::array<juce::TextButton, numRoutes> oscButtons;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, numRoutes> oscAttachments;
     FilterGraph graph;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FilterPanel)
