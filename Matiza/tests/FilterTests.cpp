@@ -101,7 +101,8 @@ TEST_CASE ("MultiFilter: ganho medido segue a curva do grafico nos 4 tipos e 2 i
     const float cutoff = 1000.0f;
     const double q = 2.0;
 
-    for (int t = 0; t < MultiFilter::numTypes; ++t)
+    // Os 4 tipos do RF24 (o Ladder satura com seno cheio: tem teste próprio, com sinal fraco).
+    for (int t = 0; t < static_cast<int> (Type::ladder); ++t)
         for (int s = 0; s < MultiFilter::numSlopes; ++s)
             for (const double f : freqs)
             {
@@ -210,4 +211,94 @@ TEST_CASE ("Grafico do filtro: no 24 dB a ressonancia nao soma dois picos")
     // Pico do 24 dB = pico do 2º estágio (Q) × 1º estágio sem pico (-3 dB no cutoff).
     const double peak24 = GraphMath::filterMagnitudeDb (Type::lowpass, Slope::db24, 1000.0, 1000.0, 10.0);
     CHECK_THAT (peak24, WithinAbs (20.0 - 3.01, 0.05));
+}
+
+// ----------------------------------------------------------------------------- Ladder (RF29)
+
+namespace
+{
+    // Como measuredGainDb, mas com um seno fraco: o Ladder tem uma tanh na entrada, e só com
+    // sinal fraco ele se comporta como o modelo linear do gráfico.
+    double measuredLadderGainDb (Chain filter, double freqHz, float amplitude = 0.001f)
+    {
+        const int settle = 48000, measure = 48000;
+        double inEnergy = 0.0, outEnergy = 0.0;
+        for (int n = 0; n < settle + measure; ++n)
+        {
+            const float x = amplitude * static_cast<float> (std::sin (2.0 * pi * freqHz * n / sampleRate));
+            const float y = filter.process (0, x);
+            if (n >= settle)
+            {
+                inEnergy  += static_cast<double> (x) * x;
+                outEnergy += static_cast<double> (y) * y;
+            }
+        }
+        return 10.0 * std::log10 (outEnergy / inEnergy);
+    }
+}
+
+TEST_CASE ("Ladder: e o 5o tipo, no fim da lista")
+{
+    CHECK (static_cast<int> (Type::ladder) == 4);
+    CHECK (MultiFilter::numTypes == 5);
+    CHECK (MultiFilter::ladderFeedback (0.1) == 0.0);
+    CHECK_THAT (MultiFilter::ladderFeedback (10.0), WithinAbs (MultiFilter::ladderMaxFeedback, 1.0e-12));
+}
+
+TEST_CASE ("Ladder: ganho medido segue a curva do grafico")
+{
+    for (const double q : { 0.1, 0.7071, 3.0 })
+        for (const double f : { 100.0, 700.0, 1000.0, 2000.0 })
+        {
+            const double expected = GraphMath::filterMagnitudeDb (Type::ladder, Slope::db12, f, 1000.0, q);
+            CHECK_THAT (measuredLadderGainDb (makeFilter (Type::ladder, Slope::db12, 1000.0f, q), f), WithinAbs (expected, 0.5));
+        }
+}
+
+TEST_CASE ("Ladder: sempre 24 dB por oitava, a inclinacao nao muda nada")
+{
+    const double at8x  = GraphMath::filterMagnitudeDb (Type::ladder, Slope::db12, 4000.0, 500.0, 0.1);
+    const double at16x = GraphMath::filterMagnitudeDb (Type::ladder, Slope::db12, 8000.0, 500.0, 0.1);
+    CHECK_THAT (at8x - at16x, WithinAbs (24.0, 0.3));
+
+    const double db12 = measuredLadderGainDb (makeFilter (Type::ladder, Slope::db12, 500.0f, 2.0), 3000.0);
+    const double db24 = measuredLadderGainDb (makeFilter (Type::ladder, Slope::db24, 500.0f, 2.0), 3000.0);
+    CHECK (db12 == db24);
+}
+
+TEST_CASE ("Ladder: ressonancia alta engole o grave e cria um pico no cutoff")
+{
+    const double bassLow  = measuredLadderGainDb (makeFilter (Type::ladder, Slope::db12, 1000.0f, 0.1), 50.0);
+    const double bassHigh = measuredLadderGainDb (makeFilter (Type::ladder, Slope::db12, 1000.0f, 5.0), 50.0);
+    CHECK (bassHigh < bassLow - 2.0);
+
+    const double peak = measuredLadderGainDb (makeFilter (Type::ladder, Slope::db12, 1000.0f, 5.0), 1000.0);
+    CHECK (peak > bassHigh + 6.0);
+}
+
+TEST_CASE ("Ladder: no maximo auto-oscila, sem explodir")
+{
+    Chain filter = makeFilter (Type::ladder, Slope::db12, 1000.0f, 10.0);
+    filter.process (0, 0.5f); // um "toque" e depois silêncio
+    double lateEnergy = 0.0;
+    for (int n = 0; n < 96000; ++n)
+    {
+        const float y = filter.process (0, 0.0f);
+        REQUIRE (std::isfinite (y));
+        REQUIRE (std::abs (y) < 2.0f);
+        if (n >= 48000)
+            lateEnergy += static_cast<double> (y) * y;
+    }
+    CHECK (std::sqrt (lateEnergy / 48000.0) > 0.05); // ainda soando depois de 1 s
+}
+
+TEST_CASE ("Ladder: sinal muito forte satura sem explodir")
+{
+    Chain filter = makeFilter (Type::ladder, Slope::db12, 300.0f, 8.0);
+    for (int n = 0; n < 48000; ++n)
+    {
+        const float y = filter.process (1, (n % 80) < 40 ? 20.0f : -20.0f);
+        REQUIRE (std::isfinite (y));
+        REQUIRE (std::abs (y) < 4.0f);
+    }
 }

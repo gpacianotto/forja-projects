@@ -120,7 +120,8 @@ TEST_CASE ("Matriz: listas fechadas nao mudam de ordem")
     CHECK (index (Dest::modEnvRelease) == 36);
     CHECK (index (Dest::subLevel) == 37); // RF28: no fim, depois dos do RF27
     CHECK (index (Dest::noiseColor) == 39);
-    CHECK (numDests == 40);
+    CHECK (index (Dest::filterDrive) == 40); // RF29
+    CHECK (numDests == 41);
 }
 
 TEST_CASE ("Matriz: 32 slots e destinos novos do RF27")

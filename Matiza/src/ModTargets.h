@@ -29,6 +29,7 @@ namespace ModTargets
             case Dest::subLevel:      return ParamIDs::subLevel;   // RF28
             case Dest::noiseLevel:    return ParamIDs::noiseLevel;
             case Dest::noiseColor:    return ParamIDs::noiseColor;
+            case Dest::filterDrive:   return ParamIDs::filterDrive; // RF29
             default:                  break;
         }
 

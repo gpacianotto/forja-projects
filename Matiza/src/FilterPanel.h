@@ -6,6 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "Graphs.h"
+#include "MultiFilter.h"
 #include "Palette.h"
 #include "Parameters.h"
 
@@ -23,6 +24,18 @@ public:
                     "Slope: 12 dB = one 2-pole stage, 24 dB = two stages (steeper)");
         addAndMakeVisible (typeBox);
         addAndMakeVisible (slopeBox);
+
+        // RF29: o Ladder é sempre 24 dB, então o seletor de inclinação fica apagado com ele.
+        if (auto* typeParam = apvts.getParameter (ParamIDs::filterType))
+        {
+            ladderAttachment = std::make_unique<juce::ParameterAttachment> (*typeParam, [this] (float value)
+            {
+                const bool usable = static_cast<MultiFilter::Type> (juce::roundToInt (value)) != MultiFilter::Type::ladder;
+                slopeBox.setEnabled (usable);
+                slopeBox.setAlpha (usable ? 1.0f : 0.4f);
+            });
+            ladderAttachment->sendInitialUpdate();
+        }
 
         // Um botão por fonte de som: Osc 1–3, Sub e Noise (RF28).
         const std::array<const char*, numRoutes> labels { "1", "2", "3", "S", "N" };
@@ -96,6 +109,7 @@ private:
     std::array<juce::TextButton, numRoutes> oscButtons;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, numRoutes> oscAttachments;
     FilterGraph graph;
+    std::unique_ptr<juce::ParameterAttachment> ladderAttachment; // RF29
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FilterPanel)
 };

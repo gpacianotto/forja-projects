@@ -54,6 +54,7 @@ namespace ParamIDs
     inline constexpr auto reso   = "reso";
     inline constexpr auto filterType  = "filterType";  // RF24: Low-pass, High-pass, Band-pass, Notch
     inline constexpr auto filterSlope = "filterSlope"; // RF24: 12 dB, 24 dB
+    inline constexpr auto filterDrive = "filterDrive"; // RF29: saturação antes do filtro, %
     // Osciladores que passam pelo filtro (RF24, botões 1 2 3)
     inline constexpr std::array<const char*, numOscillators> filterOsc { "filterOsc1", "filterOsc2", "filterOsc3" };
     // Sub e ruído no filtro (RF28, botões S N)

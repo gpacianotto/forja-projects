@@ -39,6 +39,16 @@ namespace GraphMath
         using Complex = std::complex<double>; // número complexo (como um par re/im com contas)
         const Complex s (0.0, freqHz / std::max (1.0, cutoffHz));
 
+        // Ladder (RF29), modelo linear (sem a tanh): 4 polos iguais com realimentação k,
+        //     H = c · P⁴ / (1 + k · P⁴),   P = 1 / (1 + s),   c = ganho de entrada.
+        if (type == MultiFilter::Type::ladder)
+        {
+            const double k = MultiFilter::ladderFeedback (q);
+            const Complex p4 = std::pow (1.0 / (1.0 + s), 4);
+            const Complex response = MultiFilter::ladderInputGain (k) * p4 / (1.0 + k * p4);
+            return 20.0 * std::log10 (std::max (1.0e-9, std::abs (response)));
+        }
+
         auto stage = [&] (double stageQ)
         {
             const double qSafe = std::max (0.01, stageQ);

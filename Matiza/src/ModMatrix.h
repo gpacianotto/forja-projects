@@ -63,6 +63,8 @@ namespace ModMatrix
         modEnvAttack, modEnvDecay, modEnvRelease,
         // RF28: sub e ruído.
         subLevel, noiseLevel, noiseColor,
+        // RF29: drive do filtro.
+        filterDrive,
         count
     };
 
@@ -89,7 +91,8 @@ namespace ModMatrix
         "LFO 1 Rate", "LFO 2 Rate", "LFO 3 Rate",
         "Amp Attack", "Amp Decay", "Amp Release",
         "Mod Env Attack", "Mod Env Decay", "Mod Env Release",
-        "Sub Level", "Noise Level", "Noise Color"
+        "Sub Level", "Noise Level", "Noise Color",
+        "Drive"
     };
 
     // Fontes que a interface mostra, na ordem dos menus e das cores (as reservadas ficam
@@ -121,8 +124,8 @@ namespace ModMatrix
 
     // Destinos que a interface mostra, na ordem do menu (agrupados; os reservados ficam
     // escondidos). None não entra.
-    inline constexpr std::array<Dest, 35> usableDests {
-        Dest::cutoff, Dest::resonance, Dest::pitch, Dest::volume, Dest::align,
+    inline constexpr std::array<Dest, 36> usableDests {
+        Dest::cutoff, Dest::resonance, Dest::filterDrive, Dest::pitch, Dest::volume, Dest::align,
         Dest::osc1Level, Dest::osc1Pitch, Dest::osc1Fine, Dest::osc1Detune, Dest::osc1Blend, Dest::osc1Width,
         Dest::osc2Level, Dest::osc2Pitch, Dest::osc2Fine, Dest::osc2Detune, Dest::osc2Blend, Dest::osc2Width,
         Dest::osc3Level, Dest::osc3Pitch, Dest::osc3Fine, Dest::osc3Detune, Dest::osc3Blend, Dest::osc3Width,

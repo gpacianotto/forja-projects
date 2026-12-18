@@ -116,6 +116,7 @@ if(MATIZA_BUILD_TESTS)
         tests/PresetTests.cpp
         tests/EnvelopeTests.cpp
         tests/NoiseTests.cpp
+        tests/DriveTests.cpp
         src/TuningEngine.cpp
         src/Oscillator.cpp
         src/Wavetables.cpp

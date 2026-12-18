@@ -57,6 +57,15 @@ void MatizaVoice::prepare (double sampleRate, int maxBlockSize)
         widthSmoothed[o].setCurrentAndTargetValue (parameters.oscillators[o].width);
     }
 
+    // RF29: drive. Começa no valor do knob, sem rampa.
+    driveSmoothed.reset (sampleRate, 0.02);
+    driveSmoothed.setCurrentAndTargetValue (parameters.filterDrive);
+    driveMod.reset (modUpdateInterval);
+    driveMod.setCurrentAndTargetValue (0.0f);
+    currentDrive = parameters.filterDrive;
+    drive.setDrive (currentDrive);
+    drive.reset();
+
     // RF28: sub e ruído. Rampas de 20 ms nos knobs e nos botões do filtro.
     for (auto* smoothed : { &subLevel, &subFilterSend, &noiseLevel, &noiseFilterSend, &noiseColor })
         smoothed->reset (sampleRate, 0.02);
@@ -155,6 +164,8 @@ void MatizaVoice::setParameters (const VoiceParameters& params)
         fundamentalCuts[o].setTargetValue (params.oscillators[o].cutsFundamental() ? 1.0f : 0.0f);
         filterSends[o].setTargetValue (params.oscillators[o].filtered ? 1.0f : 0.0f);
     }
+
+    driveSmoothed.setTargetValue (params.filterDrive); // RF29
 
     // RF28: sub e ruído.
     subOscillator.setWaveform (params.sub.waveform);
@@ -292,6 +303,9 @@ void MatizaVoice::startNote (int midiNoteNumber, float velocity, juce::Synthesis
 
     // Nota nova começa com o filtro "limpo" e já no cutoff atual, sem deslizar.
     filter.reset();
+    drive.reset(); // RF29
+    driveSmoothed.setCurrentAndTargetValue (driveSmoothed.getTargetValue());
+    driveMod.setCurrentAndTargetValue (driveMod.getTargetValue());
     filterFadeLeft = 0; // nota nova: sem crossfade, já na configuração atual
     cutoffSmoothed.setCurrentAndTargetValue (cutoffSmoothed.getTargetValue());
     cutoffModRatio.setCurrentAndTargetValue (cutoffModRatio.getTargetValue());
@@ -403,6 +417,8 @@ void MatizaVoice::updateModulation()
     cutoffSmoothed.setTargetValue (baseCutoff);
     cutoffModRatio.setTargetValue (modulatedCutoff / baseCutoff);
     filterResonance = modulated (Dest::resonance, parameters.resonance);
+    // RF29: Drive em %, na posição normalizada do knob.
+    driveMod.setTargetValue (modulated (Dest::filterDrive, parameters.filterDrive * 100.0f) / 100.0f - parameters.filterDrive);
     updateFilterCoefficients();
 
     // 4. Envelopes (RF27): tempos em ms na faixa dos knobs; o Envelope aceita mudar no meio.
@@ -731,6 +747,17 @@ void MatizaVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSa
                 dryRight += right - right * send;
             }
         }
+
+        // Drive (RF29): satura só o que entra no filtro. Recalcula a curva só quando o valor
+        // muda (rampa do knob ou modulação), porque setDrive calcula uma tanh.
+        const float driveNow = juce::jlimit (0.0f, 1.0f, driveSmoothed.getNextValue() + driveMod.getNextValue());
+        if (driveNow != currentDrive)
+        {
+            currentDrive = driveNow;
+            drive.setDrive (driveNow);
+        }
+        wetLeft  = drive.process (0, wetLeft);
+        wetRight = drive.process (1, wetRight);
 
         const float filteredLeft  = processFilter (0, wetLeft) + dryLeft;
         const float filteredRight = processFilter (1, wetRight) + dryRight;

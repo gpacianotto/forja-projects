@@ -7,6 +7,7 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include "AlignedSpectrum.h"
+#include "Drive.h"
 #include "Envelope.h"
 #include "Glide.h"
 #include "GraphMath.h"
@@ -93,6 +94,7 @@ struct VoiceParameters
     float resonance    = 0.7f;
     MultiFilter::Type  filterType  = MultiFilter::Type::lowpass; // RF24
     MultiFilter::Slope filterSlope = MultiFilter::Slope::db12;   // RF24
+    float filterDrive = 0.0f; // RF29, 0..1 (0 = sinal intacto)
     float glideSeconds = 0.0f;
     float harmonicAlign = 0.0f; // RF21, 0..1 (0 = harmônicos naturais)
     std::array<float, ParamIDs::numMacros> macros {}; // RF26, 0..1
@@ -288,6 +290,11 @@ private:
     double filterSampleRate = 44100.0;
     float filterCutoffHz   = 8000.0f; // valores que estão no filtro agora
     float filterResonance  = 0.7f;
+
+    // Drive antes do filtro (RF29): knob suavizado em 20 ms + parte da matriz (32 amostras).
+    Drive drive;
+    juce::SmoothedValue<float> driveSmoothed, driveMod;
+    float currentDrive = 0.0f; // valor que está no Drive agora
 
     // Parte de cada oscilador que passa pelo filtro (RF24): 1 = filtrado, 0 = direto.
     // Anda em 20 ms ao ligar ou desligar o botão, sem estalo.

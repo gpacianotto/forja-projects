@@ -6,16 +6,6 @@ kanban-plugin: board
 
 ## Backlog
 
-- [ ] # DSP: drive e modelo ladder no filtro
-	
-	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
-	
-	- Knob **Drive** antes do filtro (saturação suave, tanh) com compensação de volume; [a definir] oversampling 2×.
-	- Modelo **Ladder** (estilo Moog, 24 dB, ressonância que "engole" o grave) como opção ao state variable, nova entrada na lista `filterType` ou parâmetro `filterModel` [a definir] (listas fechadas: só acrescentar no fim).
-	- Drive como destino da matriz.
-	- Medir CPU por voz (8 vozes × filtro).
-	
-	#Matiza
 - [ ] # Interface: desfazer/refazer
 	
 	Ctrl+Z / Ctrl+Y na janela do plugin, como no Serum e no Vital. O Live não desfaz mudanças feitas dentro da interface do plugin de forma confiável.
@@ -272,6 +262,28 @@ kanban-plugin: board
 
 ## Em Revisão
 
+- [ ] # DSP: drive e modelo ladder no filtro
+	
+	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
+	
+	- Knob **Drive** antes do filtro (saturação suave, tanh) com compensação de volume; [a definir] oversampling 2×.
+	- Modelo **Ladder** (estilo Moog, 24 dB, ressonância que "engole" o grave) como opção ao state variable, nova entrada na lista `filterType` ou parâmetro `filterModel` [a definir] (listas fechadas: só acrescentar no fim).
+	- Drive como destino da matriz.
+	- Medir CPU por voz (8 vozes × filtro).
+	
+	**Decidido (18/12/2026)** — ver RF29 e a etapa 33 no Spec
+	- Drive com ADAA (sem oversampling), só no que passa pelo filtro; destino Drive na matriz.
+	- Ladder como 5º tipo da lista `filterType` (passa-baixa 24 dB; inclinação apagada).
+	
+	**Etapas**
+	- [x] RF29 no Spec (e etapa 33 no plano)
+	- [x] `Drive.h` (5 testes) e Ladder no `MultiFilter.h` (6 testes); 214 testes passando
+	- [x] Parâmetro, destino da matriz e voz
+	- [x] Interface: knob Drive, inclinação apagada no Ladder, gráfico
+	- [x] Build Debug/Release sem warnings, testes, pluginval nível 5 (Release); CPU (`bench/filter-drive`): Drive + Ladder em 8 vozes ≈ 4 % de um núcleo (18/12/2026)
+	- [ ] Teste no Ableton
+	
+	#Matiza
 
 
 ## Concluído

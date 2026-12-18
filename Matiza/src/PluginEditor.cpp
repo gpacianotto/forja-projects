@@ -280,6 +280,8 @@ PluginEditor::PluginEditor (PluginProcessor& processor)
         .enableModulation (modulationModel, ModMatrix::Dest::cutoff);
     filterGroup.add (std::make_unique<Knob> (apvts, ParamIDs::reso,   "Resonance"))
         .enableModulation (modulationModel, ModMatrix::Dest::resonance);
+    filterGroup.add (std::make_unique<Knob> (apvts, ParamIDs::filterDrive, "Drive")) // RF29
+        .enableModulation (modulationModel, ModMatrix::Dest::filterDrive);
 
     // Acima dos knobs do filtro: tipo, inclinação, botões 1 2 3 (RF24) e o gráfico (RF9).
     // (Os knobs do envelope ficam dentro das abas.)

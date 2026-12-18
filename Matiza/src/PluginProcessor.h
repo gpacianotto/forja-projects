@@ -159,6 +159,7 @@ private:
     std::atomic<float>* resoParam      = nullptr;
     std::atomic<float>* filterTypeParam  = nullptr; // RF24
     std::atomic<float>* filterSlopeParam = nullptr; // RF24
+    std::atomic<float>* filterDriveParam = nullptr; // RF29
     std::atomic<float>* gainParam      = nullptr;
     std::atomic<float>* voiceModeParam = nullptr;
     std::atomic<float>* legatoParam    = nullptr;

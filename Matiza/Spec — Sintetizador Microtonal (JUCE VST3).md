@@ -68,7 +68,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 | Osciladores (RF12) | Blend (`osc1Blend`, `osc2Blend`, `osc3Blend`) | 0 a 100 % | 50 % |
 | Osciladores (RF12) | Width (`osc1Width`, `osc2Width`, `osc3Width`) | 0 a 100 % | 100 % |
 | Osciladores (RF22) | Sem fundamental (`osc1NoFund`, `osc2NoFund`, `osc3NoFund`) | sim/não | não |
-| Filtro (RF24) | Tipo (`filterType`) | Low-pass, High-pass, Band-pass, Notch (lista fechada) | Low-pass |
+| Filtro (RF24) | Tipo (`filterType`) | Low-pass, High-pass, Band-pass, Notch, Ladder (RF29, no fim; lista fechada) | Low-pass |
 | Filtro (RF24) | Inclinação (`filterSlope`) | 12 dB, 24 dB (lista fechada) | 12 dB |
 | Filtro (RF24) | Osciladores no filtro (`filterOsc1`, `filterOsc2`, `filterOsc3`) | sim/não | sim |
 | Macros (RF26) | Macro N (`macro1` … `macro4`) | 0 a 100 % | 0 % |
@@ -80,6 +80,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 | Ruído (RF28) | Volume (`noiseLevel`) | 0 a 100 % | 50 % |
 | Ruído (RF28) | Cor (`noiseColor`) | 0 % (rosa) a 100 % (branco) | 100 % |
 | Ruído (RF28) | Estéreo (`noiseStereo`) | sim/não | sim |
+| Filtro (RF29) | Drive (`filterDrive`) | 0 a 100 % | 0 % |
 | Filtro (RF28) | Sub e ruído no filtro (`filterSub`, `filterNoise`) | sim/não | Sub não; ruído sim |
 
 **Parâmetros da matriz de modulação (v0.4)**
@@ -94,7 +95,7 @@ Todos os parâmetros abaixo são expostos ao host, então podem ser automatizado
 **Listas fechadas** (a ordem é o valor salvo: nunca reordenar nem remover; opções novas só ocupam as vagas reservadas)
 
 - Fontes: None, Velocity, Mod Wheel, Aftertouch, Key Track, Mod Env, LFO 1, LFO 2, LFO 3, Reserved 1, Reserved 2, Macro 1, Macro 2, Macro 3, Macro 4 (macros acrescentados no fim pelo RF26: a fonte de um slot não é automatizável, então o set guarda só o índice e nenhum índice antigo muda).
-- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4, e no fim (RF27): Osc 1 Detune, Osc 1 Blend, Osc 1 Width, Osc 2 Detune, Osc 2 Blend, Osc 2 Width, Osc 3 Detune, Osc 3 Blend, Osc 3 Width, Align, Volume, LFO 1 Rate, LFO 2 Rate, LFO 3 Rate, Amp Attack, Amp Decay, Amp Release, Mod Env Attack, Mod Env Decay, Mod Env Release, e depois (RF28): Sub Level, Noise Level, Noise Color.
+- Destinos: None, Cutoff, Resonance, Pitch, Osc 1 Level, Osc 1 Pitch, Osc 1 Fine, Osc 2 Level, Osc 2 Pitch, Osc 2 Fine, Osc 3 Level, Osc 3 Pitch, Osc 3 Fine, Reserved 1, Reserved 2, Reserved 3, Reserved 4, e no fim (RF27): Osc 1 Detune, Osc 1 Blend, Osc 1 Width, Osc 2 Detune, Osc 2 Blend, Osc 2 Width, Osc 3 Detune, Osc 3 Blend, Osc 3 Width, Align, Volume, LFO 1 Rate, LFO 2 Rate, LFO 3 Rate, Amp Attack, Amp Decay, Amp Release, Mod Env Attack, Mod Env Decay, Mod Env Release, e depois (RF28): Sub Level, Noise Level, Noise Color, e (RF29): Drive.
 
 **Parâmetros dos LFOs (v0.5)** — N = 1, 2, 3
 
@@ -278,6 +279,13 @@ As listas de forma e divisão também são fechadas: nunca reordenar nem remover
   - **Filtro (RF24):** a fileira de botões do grupo Filter passa a **1 2 3 S N**. O sub fica fora do filtro por padrão (grave limpo); o ruído passa por ele. Mesma rampa de 20 ms dos osciladores.
   - **Matriz:** 3 destinos novos no fim da lista (Sub Level, Noise Level, Noise Color), somando na posição normalizada do knob (RF27).
   - **Interface:** 4ª sub-aba **Sub & Noise** na aba Oscillators, com os grupos Sub (On, Waveform, Octave, Level) e Noise (On, Stereo, Level, Color); anéis de modulação (RF14) e ponto animado (RF20) em Sub Level, Noise Level e Noise Color.
+- RF29 (v0.21): **drive e filtro Ladder**, como no Serum e no Pigments. Pedido em 18/12/2026 (paridade com os concorrentes).
+  - **Drive** (`filterDrive`, 0 a 100 %, padrão 0 %): saturação suave (tanh) **antes do filtro**, só no que passa por ele (os botões 1 2 3 S N decidem; o que vai direto ao envelope passa limpo). Curva tanh(g·x) / tanh(g), com g = 5 × Drive: sinais fracos sobem até +14 dB e o pico (±1) fica no mesmo nível, então girar o knob muda o timbre sem estourar o volume. Em 0 % o sinal passa intacto (sets antigos soam iguais).
+  - **Anti-aliasing do drive:** ADAA de 1ª ordem (anti-derivative anti-aliasing): em vez de tanh(x), a média da tanh entre a amostra anterior e a atual, calculada pela integral (log cosh). Reduz muito o aliasing sem oversampling (decidido em 18/12/2026). Efeito colateral aceito: um atraso de meia amostra e uma leve queda de agudos (cerca de -2 dB em 10 kHz a 48 kHz), só com o Drive acima de 0.
+  - **Ladder** (decidido em 18/12/2026): 5º tipo, no fim da lista `filterType`. Passa-baixa de 24 dB estilo Moog: 4 estágios de 1 polo (TPT) em série com realimentação da saída, resolvida sem atraso (zero-delay feedback), e tanh na entrada da malha (satura com o sinal forte, segura a ressonância). Resonance 0,1–10 vira realimentação k = 4,2 × log(Q/0,1)/log(100): no máximo, auto-oscila. O grave cai com a ressonância (característica do Ladder), com compensação parcial: ganho de entrada (1 + k/2). Com Ladder o seletor de inclinação fica apagado (é sempre 24 dB).
+  - **Sem estalo** ao trocar de/para Ladder: o mesmo crossfade de 20 ms do RF24.
+  - **Matriz:** destino **Drive** no fim da lista; Cutoff e Resonance valem também no Ladder.
+  - **Interface:** knob Drive no grupo Filter, depois de Cutoff e Resonance, com anel de modulação (RF14) e ponto animado (RF20); o gráfico desenha a curva do Ladder (modelo analógico, sem a saturação).
 
 ## Modelo de afinação
 
@@ -446,6 +454,7 @@ São seis etapas curtas, e cada uma termina com algo que você pode tocar ou tes
 | 30. Macros | Fontes Macro 1–4 no fim da lista, parâmetros `macroN`, suavização na voz, nomes no estado e nos presets, faixa Macros embaixo da janela (RF26); testes | Macro 1 arrastado até o Cutoff abre o filtro ao girar o macro; o anel aparece na cor do macro; renomear e salvar um preset mantém o nome; automação do Live no Macro 1 move o knob e o som; set antigo abre igual |
 | 31. Matriz maior | 32 slots, 20 destinos novos (`ModTargets.h`), envelope próprio (`Envelope.h`) com testes, anéis nos knobs novos, lista com rolagem (RF27) | LFO 1 no Detune do Osc 1 faz o unison "respirar"; Macro 1 no Amp Release alonga as notas soltas; Velocity no Amp Attack deixa notas fracas mais lentas; set antigo soa igual; pluginval nível 5 |
 | 32. Sub e ruído | `NoiseSource.h` (branco, rosa, cor, estéreo) com testes; sub e ruído na voz com rampas, roteamento do filtro e 3 destinos da matriz; sub-aba Sub & Noise e botões S N (RF28) | Sub Sine -1 sob um Saw com High-pass no filtro: grave limpo; Noise com Mod Env no Noise Level faz o ataque de um pluck; Color 0 % soa mais escuro que 100 %; Stereo desligado fica no centro; set antigo soa igual; pluginval nível 5 |
+| 33. Drive e Ladder | `Drive.h` (tanh com ADAA) e Ladder no `MultiFilter.h` com testes; parâmetro `filterDrive`, tipo Ladder, destino Drive, knob e gráfico (RF29); CPU medida | Saw com Drive 60 % soa mais quente sem subir o volume; Ladder com ressonância alta engole o grave e auto-oscila no máximo; trocar para Ladder com a nota soando não estala; set antigo soa igual; pluginval nível 5 |
 
 Uma sugestão de ritmo: as etapas 1 e 2 cabem numa primeira noite, e a etapa 3 é o marco que prova a ideia.
 

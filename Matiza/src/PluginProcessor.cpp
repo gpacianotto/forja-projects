@@ -25,6 +25,7 @@ PluginProcessor::PluginProcessor()
     resoParam      = apvts.getRawParameterValue (ParamIDs::reso);
     filterTypeParam  = apvts.getRawParameterValue (ParamIDs::filterType);
     filterSlopeParam = apvts.getRawParameterValue (ParamIDs::filterSlope);
+    filterDriveParam = apvts.getRawParameterValue (ParamIDs::filterDrive); // RF29
     gainParam      = apvts.getRawParameterValue (ParamIDs::gain);
     voiceModeParam = apvts.getRawParameterValue (ParamIDs::voiceMode);
     legatoParam    = apvts.getRawParameterValue (ParamIDs::legato);
@@ -241,13 +242,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParam
     // todos os osciladores no filtro: sets antigos soam igual.
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { ParamIDs::filterType, 1 }, "Filter Type",
-        juce::StringArray { "Low-pass", "High-pass", "Band-pass", "Notch" }, 0));
+        juce::StringArray { "Low-pass", "High-pass", "Band-pass", "Notch", "Ladder" }, 0)); // Ladder: RF29, no fim
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { ParamIDs::filterSlope, 1 }, "Filter Slope",
         juce::StringArray { "12 dB", "24 dB" }, 0));
     for (size_t i = 0; i < ParamIDs::numOscillators; ++i)
         layout.add (std::make_unique<juce::AudioParameterBool> (
             juce::ParameterID { ParamIDs::filterOsc[i], 1 }, "Filter Osc " + juce::String (i + 1), true));
+    // RF29: drive antes do filtro. 0 % = sinal intacto (sets antigos soam igual).
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { ParamIDs::filterDrive, 1 }, "Filter Drive",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+
     // RF28: sub fora do filtro por padrão (grave limpo), ruído dentro.
     layout.add (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID { ParamIDs::filterSub, 1 }, "Filter Sub", false));
@@ -500,6 +507,7 @@ void PluginProcessor::updateVoices()
     params.volumeDb     = gainParam->load(); // RF27
     params.filterType   = static_cast<MultiFilter::Type>  (static_cast<int> (filterTypeParam->load()));
     params.filterSlope  = static_cast<MultiFilter::Slope> (static_cast<int> (filterSlopeParam->load()));
+    params.filterDrive  = filterDriveParam->load() / 100.0f; // RF29, % -> 0..1
 
     for (int i = 0; i < synth.getNumVoices(); ++i)
         if (auto* voice = dynamic_cast<MatizaVoice*> (synth.getVoice (i)))
