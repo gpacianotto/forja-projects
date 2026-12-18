@@ -6,15 +6,6 @@ kanban-plugin: board
 
 ## Backlog
 
-- [ ] # DSP: osciladores de ruído e sub
-	
-	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
-	
-	- **Noise:** nível, cor (branco → rosa, filtro simples), [a definir] estéreo; passa pelo filtro (entra nos botões 1 2 3 do RF24 como "N").
-	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
-	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
-	
-	#Matiza
 - [ ] # DSP: drive e modelo ladder no filtro
 	
 	O filtro do RF24 é limpo (state variable). Serum e Pigments oferecem saturação no filtro e modelos analógicos; é o que dá o "calor" em bass e lead.
@@ -277,17 +268,13 @@ kanban-plugin: board
 
 ## Em Andamento
 
-- [ ] # DSP: harmônicos alinhados à escala (RF21)
+- [ ] # DSP: osciladores de ruído e sub
 	
-	Implementar o estudo aprovado em 15/11/2026 ([[Estudo — Harmônicos alinhados à escala]]): knob **Align** global (`harmonicAlign`, 0–100 %, padrão 0 %) e motor híbrido (24 senoides alinhadas + wavetable do resto). Ver RF21 e as etapas 22 a 25 no Spec.
+	Serum e Vital têm os dois. Ruído: ataque de pluck, sopro, hi-hat, textura. Sub: grave limpo sem ocupar um dos 3 osciladores.
 	
-	**Etapas**
-	- [x] 22. Matemática pura: `src/AlignedSpectrum.h` (razões alinhadas pela afinação do teclado, limite de colisão, receitas das formas prontas e da desenhada), 12 testes
-	- [x] 23. Motor híbrido na voz: `PartialBank.h` (24 senoides, SSE), mipmaps "do resto" (formas prontas e desenhada), parâmetro `harmonicAlign` e knob Align provisório na aba Tuning; 142 testes (resto + senoides = onda completa); CPU ~10 % no pior caso; pluginval nível 5 (Release)
-	- [x] Teste da etapa 23 no Ableton (16/11/2026): aprovado
-	- [x] 24. Interface: sub-abas Steps e Harmonic Align na aba Tuning (gráfico dos harmônicos sobre as linhas da escala + knob Align; lado a lado o Steps ficava espremido); `HarmonicsView.h` com 4 testes (146 no total); pluginval nível 5 (Release)
-	- [x] Teste da etapa 24 no Ableton (16/11/2026): aprovado
-	- [ ] 25. Teste de escuta: 7, 10, 12 e 19 EDO com e sem Align, teste cego com os produtores parceiros
+	- **Noise:** nível, cor (branco → rosa, filtro simples), [a definir] estéreo; passa pelo filtro (entra nos botões 1 2 3 do RF24 como "N").
+	- **Sub:** seno (ou quadrada) 1 ou 2 oitavas abaixo do Osc 1, nível próprio; [a definir] passa pelo filtro ou não.
+	- Parâmetros novos com padrão desligado (sets antigos iguais); Level como destino da matriz.
 	
 	#Matiza
 
@@ -298,6 +285,19 @@ kanban-plugin: board
 
 ## Concluído
 
+- [x] # DSP: harmônicos alinhados à escala (RF21)
+	
+	Implementar o estudo aprovado em 15/11/2026 ([[Estudo — Harmônicos alinhados à escala]]): knob **Align** global (`harmonicAlign`, 0–100 %, padrão 0 %) e motor híbrido (24 senoides alinhadas + wavetable do resto). Ver RF21 e as etapas 22 a 25 no Spec.
+	
+	**Etapas**
+	- [x] 22. Matemática pura: `src/AlignedSpectrum.h` (razões alinhadas pela afinação do teclado, limite de colisão, receitas das formas prontas e da desenhada), 12 testes
+	- [x] 23. Motor híbrido na voz: `PartialBank.h` (24 senoides, SSE), mipmaps "do resto" (formas prontas e desenhada), parâmetro `harmonicAlign` e knob Align provisório na aba Tuning; 142 testes (resto + senoides = onda completa); CPU ~10 % no pior caso; pluginval nível 5 (Release)
+	- [x] Teste da etapa 23 no Ableton (16/11/2026): aprovado
+	- [x] 24. Interface: sub-abas Steps e Harmonic Align na aba Tuning (gráfico dos harmônicos sobre as linhas da escala + knob Align; lado a lado o Steps ficava espremido); `HarmonicsView.h` com 4 testes (146 no total); pluginval nível 5 (Release)
+	- [x] Teste da etapa 24 no Ableton (16/11/2026): aprovado
+	- [x] 25. Teste de escuta: 7, 10, 12 e 19 EDO com e sem Align, teste cego com os produtores parceiros (feito e aprovado pelo Guilherme em 18/12/2026)
+	
+	#Matiza
 - [x] # Feat: matriz maior e qualquer knob como destino
 	
 	Hoje: 8 slots e 12 destinos (Cutoff, Resonance, Pitch, Level/Pitch/Fine por oscilador) com só 4 vagas reservadas. Unison, Detune, Blend, Width, Align, LFO Rate, envelopes, Glide etc. não podem ser modulados. No Serum e no Vital, tudo pode.
